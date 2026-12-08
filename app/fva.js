@@ -45,6 +45,11 @@ const S = {
   hmDim: "region", hier: ["region", "channel", "species", "product_name"], expanded: new Set(), vdStep: 4,
 };
 DIMS.forEach(([k]) => (S.filters[k] = new Set()));
+// Cross-filter focus (Power BI-style): click a row, bar, cell or point to focus every other visual on it.
+//  conds  – dimension filters from a clicked table row (src = visual that set them; that visual only highlights)
+//  period – a time bucket from the trend chart or the step × month table
+//  step   – a process step from the waterfall, step table or charts (highlights the step, drives the value-driver list)
+S.focus = { conds: [], src: null, key: null, label: null, period: null, step: null };
 
 // ------------------------------------------------------------------ Helpers
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -110,6 +115,46 @@ function scoped(opts = {}) {
   const lag = opts.lag ?? S.lag;
   return S.rows.filter(r => r.lag === lag && r.period >= S.from && r.period <= S.to && passes(r, opts.skipDim));
 }
+// Apply the cross-filter focus. `src` = the visual asking; it ignores the row filters it set itself.
+function F(rows, src, { period = true } = {}) {
+  const f = S.focus;
+  const useC = f.conds.length && f.src !== src, useP = period && f.period;
+  if (!useC && !useP) return rows;
+  return rows.filter(r => {
+    if (useC) for (const [d, v] of f.conds) if (r[d] !== v) return false;
+    if (useP && bucketOf(r.period) !== f.period) return false;
+    return true;
+  });
+}
+const hasFocus = () => S.focus.conds.length > 0 || !!S.focus.period || !!S.focus.step;
+function setFocus(patch) {
+  Object.assign(S.focus, patch);
+  if (patch.step) { S.vdStep = patch.step; const v = $("#vdStep"); if (v) v.value = patch.step; }
+  renderFocusBar(); render();
+}
+function toggleConds(src, key, conds, label) {
+  const f = S.focus;
+  if (f.src === src && f.key === key) setFocus({ conds: [], src: null, key: null, label: null });
+  else setFocus({ conds, src, key, label });
+}
+const toggleStep = i => setFocus({ step: S.focus.step === i ? null : i });
+const togglePeriod = b => setFocus({ period: S.focus.period === b ? null : b });
+function clearFocus() { setFocus({ conds: [], src: null, key: null, label: null, period: null, step: null }); }
+function renderFocusBar() {
+  const f = S.focus, bar = $("#focusbar");
+  const chip = (k, txt) => `<span class="fchip"><span>${txt}</span><button data-k="${k}" aria-label="Remove">×</button></span>`;
+  const parts = [];
+  if (f.conds.length) parts.push(chip("conds", esc(f.label)));
+  if (f.period) parts.push(chip("period", esc(bucketLabel(f.period))));
+  if (f.step) parts.push(chip("step", `<i class="key" style="background:${STEPS[f.step].color}"></i>${esc(STEPS[f.step].short)}`));
+  bar.hidden = !parts.length;
+  bar.innerHTML = `<b>Cross-filter</b>${parts.join("")}<button class="linkbtn" id="focusClear">Clear</button><span class="hint">Click again to undo · Esc clears</span>`;
+  $$(".fchip button", bar).forEach(b => b.addEventListener("click", () => setFocus(b.dataset.k === "conds" ? { conds: [], src: null, key: null, label: null } : { [b.dataset.k]: null })));
+  const c = $("#focusClear"); if (c) c.addEventListener("click", clearFocus);
+}
+function bindClick(id, fn) { const c = chart(id); c.off("click"); c.on("click", fn); }
+const dimOf = i => (S.focus.step && i !== S.focus.step ? 0.28 : 1);
+
 function passes(r, skipDim) {
   for (const [k] of DIMS) { if (k === skipDim) continue; const f = S.filters[k]; if (f.size && !f.has(r[k])) return false; }
   return true;
@@ -221,21 +266,22 @@ const legend = { top: 0, left: 0, itemWidth: 14, itemHeight: 3, icon: "rect", it
 
 // ------------------------------------------------------------------ Leadership
 function renderLeader() {
-  const rows = scoped();
+  const base = scoped();
+  const rows = F(base, "kpi");
   const m = measure(rows, grainKey(S.grain));
   const fva = m.acc.map((a, i) => (i ? a - m.acc[i - 1] : null));
   const total = m.acc[NS - 1] - m.acc[0];
   let best = 1, worst = 1;
   for (let i = 1; i < NS; i++) { if (fva[i] > fva[best]) best = i; if (fva[i] < fva[worst]) worst = i; }
   // trend: first vs last 3 buckets
-  const tb = trendData(rows);
+  const tb = trendData(F(base, "trend", { period: false }));
   const k = Math.min(3, Math.floor(tb.labels.length / 2));
   const avg = (arr, a, b) => { const v = arr.slice(a, b).filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
   const consAcc = tb.acc[NS - 1];
   const delta = k ? avg(consAcc, consAcc.length - k, consAcc.length) - avg(consAcc, 0, k) : null;
   const cls = v => (v == null ? "" : v >= 0 ? "up" : "down");
   $("#kpis").innerHTML = `
-    <div class="kpi"><div class="lbl">Consensus accuracy</div><div class="val">${pctS(m.acc[NS - 1])}</div><div class="foot">Lag ${S.lag} · at ${esc(grainName())}</div></div>
+    <div class="kpi"><div class="lbl">Consensus accuracy</div><div class="val">${pctS(m.acc[NS - 1])}</div><div class="foot">Lag ${S.lag} · at ${esc(grainName())}${hasFocus() && (S.focus.conds.length || S.focus.period) ? ' · <b class="focus-tag">cross-filtered</b>' : ""}</div></div>
     <div class="kpi"><div class="lbl">Total forecast value added</div><div class="val ${cls(total)}">${pp(total)}</div><div class="foot">vs statistical (${pctS(m.acc[0])})</div></div>
     <div class="kpi"><div class="lbl">Consensus forecast index</div><div class="val">${m.idx[NS - 1] == null ? "–" : m.idx[NS - 1].toFixed(0)}</div><div class="foot">${m.idx[NS - 1] > 100 ? "Over" : "Under"}-forecasting by ${pctS(Math.abs(m.bias[NS - 1]))}</div></div>
     <div class="kpi"><div class="lbl">Most value added</div><div class="val sm">${esc(STEPS[best].short)}</div><div class="foot"><span class="${cls(fva[best])}">${pp(fva[best])}</span> · ${esc(STEPS[best].who)}</div></div>
@@ -264,22 +310,26 @@ function renderLeader() {
       formatter: ps => { const i = ps[0].dataIndex;
         if (i === 0) return `<b>Statistical forecast</b><br>Accuracy ${pctS(m.acc[0])}<br>Forecast index ${m.idx[0].toFixed(0)}`;
         if (i === NS) return `<b>Consensus demand</b><br>Accuracy ${pctS(m.acc[NS - 1])}<br>Total FVA ${pp(total)}`;
-        return `<b>${STEPS[i].name}</b> <span style="color:#605e5c">· ${STEPS[i].who}</span><br>${fva[i] >= 0 ? "Improved" : "Worsened"} accuracy by <b style="color:${fva[i] >= 0 ? "#1b64be" : "#c43535"}">${pp(fva[i])}</b><br>${pctS(m.acc[i - 1])} → ${pctS(m.acc[i])}<br>Forecast index ${m.idx[i - 1].toFixed(0)} → ${m.idx[i].toFixed(0)}<br><span style="color:#605e5c">Better in ${pctS(m.up[i] / m.n, 0)} of forecasts, worse in ${pctS(m.dn[i] / m.n, 0)}</span>`; } },
+        return `<b>${STEPS[i].name}</b> <span style="color:#605e5c">· ${STEPS[i].who}</span><br>${fva[i] >= 0 ? "Improved" : "Worsened"} accuracy by <b style="color:${fva[i] >= 0 ? "#1b64be" : "#c43535"}">${pp(fva[i])}</b><br>${pctS(m.acc[i - 1])} → ${pctS(m.acc[i])}<br>Forecast index ${m.idx[i - 1].toFixed(0)} → ${m.idx[i].toFixed(0)}<br><span style="color:#605e5c">Better in ${pctS(m.up[i] / m.n, 0)} of forecasts, worse in ${pctS(m.dn[i] / m.n, 0)}</span><br><i style="color:#8a8886">Click to focus on this step</i>`; } },
     xAxis: { type: "category", data: [...Array(NS + 1).keys()].map(label), ...axis, axisLabel: { ...axis.axisLabel, interval: 0 }, splitLine: { show: false } },
     yAxis: { type: "value", min: yMin, max: yMax, ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (v * 100).toFixed(0) + "%" } },
     series: [
       { type: "bar", stack: "w", data: inv, itemStyle: { color: "transparent" }, emphasis: { disabled: true }, barWidth: "56%" },
-      { type: "bar", stack: "w", data: upB, itemStyle: { color: "#1b64be", borderRadius: 2 }, label: { ...stepLbl, position: "top", color: "#1b64be", fontWeight: 600 } },
-      { type: "bar", stack: "w", data: dnB, itemStyle: { color: "#c43535", borderRadius: 2 }, label: { ...stepLbl, position: "bottom", color: "#c43535", fontWeight: 600 } },
+      { type: "bar", stack: "w", data: upB.map((v, i) => (v === "-" ? v : { value: v, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#1b64be", borderRadius: 2 }, label: { ...stepLbl, position: "top", color: "#1b64be", fontWeight: 600 } },
+      { type: "bar", stack: "w", data: dnB.map((v, i) => (v === "-" ? v : { value: v, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#c43535", borderRadius: 2 }, label: { ...stepLbl, position: "bottom", color: "#c43535", fontWeight: 600 } },
       { type: "bar", stack: "w", data: ends, label: { show: true, position: "top", fontSize: 12, fontWeight: 600, color: "#191919", formatter: p => pctS(p.value) } },
     ],
   }, true);
 
+  bindClick("chStair", p => { const i = p.dataIndex; if (i > 0 && i < NS) toggleStep(i); });
+
   // ---- step table
   $("#stepTable").innerHTML = `<table class="t"><thead><tr><th>Step · owner</th><th class="num">Accuracy</th><th class="num">FVA</th><th class="hl-col hide-m">Forecasts better / worse</th><th class="num">Index</th></tr></thead><tbody>
-    ${STEPS.map((s, i) => `<tr><td><i class="key" style="background:${s.color}"></i>${esc(s.short)}<div class="who">${esc(s.who)}</div></td><td class="num">${pctS(m.acc[i])}</td>
+    ${STEPS.map((s, i) => `<tr class="${i ? "clickable" : ""} ${S.focus.step === i ? "sel" : ""}" data-step="${i}"><td><i class="key" style="background:${s.color}"></i>${esc(s.short)}<div class="who">${esc(s.who)}</div></td><td class="num">${pctS(m.acc[i])}</td>
       <td class="num ${i ? cls(fva[i]) : ""}">${i ? (fva[i] >= 0 ? "▲ " : "▼ ") + pp(fva[i]) : "–"}</td><td class="hide-m">${i ? hitBar(m, i) : '<span class="muted">starting point</span>'}</td><td class="num">${m.idx[i].toFixed(0)}</td></tr>`).join("")}
     <tr class="total"><td colspan="2">Total value added</td><td class="num ${cls(total)}">${pp(total)}</td><td class="hide-m"></td><td></td></tr></tbody></table>`;
+
+  $$("#stepTable tr.clickable").forEach(tr => tr.addEventListener("click", () => toggleStep(+tr.dataset.step)));
 
   // ---- step x time
   renderStepTime(tb);
@@ -287,7 +337,7 @@ function renderLeader() {
   // ---- trend
   renderTrend(tb);
   // ---- heatmap
-  renderHeatmap(rows);
+  renderHeatmap(F(base, "heat"));
 }
 function hitBar(m, i) {
   const u = m.up[i] / m.n, d = m.dn[i] / m.n, z = 1 - u - d;
@@ -308,29 +358,36 @@ function renderHitChart(m) {
     xAxis: { type: "value", ...axis, axisLabel: { ...axis.axisLabel, formatter: v => Math.abs(v * 100).toFixed(0) + "%" } },
     yAxis: { type: "category", data: names, ...axis, axisLine: { show: false } },
     series: [
-      { name: "Worse", type: "bar", stack: "h", barWidth: "55%", data: idx.map(i => -m.dn[i] / m.n), itemStyle: { color: "#c43535", borderRadius: [2, 0, 0, 2] },
+      { name: "Worse", type: "bar", stack: "h", barWidth: "55%", data: idx.map(i => ({ value: -m.dn[i] / m.n, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#c43535", borderRadius: [2, 0, 0, 2] },
         label: { show: true, position: "left", color: "#c43535", fontSize: 11, formatter: p => (p.value ? pctS(-p.value, 0) : "") } },
-      { name: "Better", type: "bar", stack: "h", data: idx.map(i => m.up[i] / m.n), itemStyle: { color: "#1b64be", borderRadius: [0, 2, 2, 0] },
+      { name: "Better", type: "bar", stack: "h", data: idx.map(i => ({ value: m.up[i] / m.n, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#1b64be", borderRadius: [0, 2, 2, 0] },
         label: { show: true, position: "right", color: "#1b64be", fontSize: 11, formatter: p => (p.value ? pctS(p.value, 0) : "") } },
     ],
   }, true);
+  bindClick("chHit", p => toggleStep(idx[p.dataIndex]));
 }
 // FVA of each step in each month/quarter: where and when did a step help or hurt?
 function renderStepTime(tb) {
-  const head = `<tr><th>Step</th>${tb.labels.map(l => `<th class="num">${esc(l)}</th>`).join("")}<th class="num" title="Number of time buckets in which the step improved accuracy">Helped</th></tr>`;
+  const P = S.focus.period;
+  const head = `<tr><th>Step</th>${tb.labels.map((l, j) => `<th class="num clickable ${tb.keys[j] === P ? "selcol" : ""}" data-b="${tb.keys[j]}" title="Focus on ${esc(l)}">${esc(l)}</th>`).join("")}<th class="num" title="Number of time buckets in which the step improved accuracy">Helped</th></tr>`;
   const n = tb.labels.length;
   const row = (i) => {
     let pos = 0, cnt = 0;
     const cells = tb.labels.map((l, j) => { const a = tb.acc[i][j], b = tb.acc[i - 1][j]; if (a == null || b == null) return `<td class="num">–</td>`;
       const f = a - b; cnt++; if (f > 0.0005) pos++; const c = divColor(f, 0.03);
-      return `<td class="num hm" style="background:${c.bg};color:${c.fg}" title="${esc(STEPS[i].name)} · ${esc(l)}: ${pp(f)} (${pctS(b)} → ${pctS(a)})">${(f >= 0 ? "+" : "−") + Math.abs(f * 100).toFixed(1)}</td>`; }).join("");
-    return `<tr><td><i class="key" style="background:${STEPS[i].color}"></i>${esc(isMobile() ? STEPS[i].tiny : STEPS[i].short)}</td>${cells}<td class="num">${pos}/${cnt}</td></tr>`;
+      return `<td class="num hm clickable ${tb.keys[j] === P ? "selcol" : ""}" data-b="${tb.keys[j]}" data-step="${i}" style="background:${c.bg};color:${c.fg}" title="${esc(STEPS[i].name)} · ${esc(l)}: ${pp(f)} (${pctS(b)} → ${pctS(a)}). Click to focus.">${(f >= 0 ? "+" : "−") + Math.abs(f * 100).toFixed(1)}</td>`; }).join("");
+    return `<tr class="${S.focus.step === i ? "sel" : ""}"><td class="clickable" data-step="${i}"><i class="key" style="background:${STEPS[i].color}"></i>${esc(isMobile() ? STEPS[i].tiny : STEPS[i].short)}</td>${cells}<td class="num">${pos}/${cnt}</td></tr>`;
   };
   const tot = tb.labels.map((l, j) => { const f = tb.acc[NS - 1][j] - tb.acc[0][j]; const c = divColor(f, 0.06);
-    return `<td class="num hm strong" style="background:${c.bg};color:${c.fg}">${(f >= 0 ? "+" : "−") + Math.abs(f * 100).toFixed(1)}</td>`; }).join("");
+    return `<td class="num hm strong clickable ${tb.keys[j] === P ? "selcol" : ""}" data-b="${tb.keys[j]}" style="background:${c.bg};color:${c.fg}">${(f >= 0 ? "+" : "−") + Math.abs(f * 100).toFixed(1)}</td>`; }).join("");
   const totPos = tb.labels.filter((_, j) => tb.acc[NS - 1][j] - tb.acc[0][j] > 0.0005).length;
   $("#stepTime").innerHTML = `<table class="t heat steptime"><thead>${head}</thead><tbody>${[...Array(NS - 1).keys()].map(i => row(i + 1)).join("")}
     <tr class="total"><td>Total (consensus vs stat)</td>${tot}<td class="num">${totPos}/${n}</td></tr></tbody></table>`;
+  $$("#stepTime .clickable").forEach(el => el.addEventListener("click", () => {
+    const b = el.dataset.b || null, st = el.dataset.step ? +el.dataset.step : null;
+    if (b && st) { const same = S.focus.period === b && S.focus.step === st; setFocus({ period: same ? null : b, step: same ? null : st }); }
+    else if (b) togglePeriod(b); else if (st) toggleStep(st);
+  }));
 }
 function trendData(rows) {
   const byB = new Map();
@@ -350,20 +407,35 @@ function renderTrend(tb) {
     grid: { left: 8, right: isMobile() ? 12 : 118, top: isMobile() ? 64 : 40, bottom: 4, containLabel: true },
     legend: { ...legend, data: STEPS.slice(met === "fva" ? 1 : 0).map(s => s.name) },
     tooltip: { ...tip, trigger: "axis", valueFormatter: v => (v == null ? "–" : fmt(v)) },
-    xAxis: { type: "category", data: tb.labels, boundaryGap: false, ...axis, splitLine: { show: false } },
+    xAxis: { type: "category", data: tb.labels, boundaryGap: true, ...axis, splitLine: { show: false } },
     yAxis: { type: "value", scale: true, ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (met === "idx" ? v.toFixed(0) : met === "fva" ? (v > 0 ? "+" : "") + (v * 100).toFixed(0) + " pp" : (v * 100).toFixed(0) + "%") } },
     series: STEPS.map((s, i) => ({
       name: s.name, type: "line", data: data[i], symbol: "circle", symbolSize: i === 0 || i === NS - 1 ? 7 : 5,
-      lineStyle: { width: i === 0 || i === NS - 1 ? 2.5 : 1.5, color: s.color }, itemStyle: { color: s.color },
+      lineStyle: { width: S.focus.step === i ? 3.5 : i === 0 || i === NS - 1 ? 2.5 : 1.5, color: s.color, opacity: S.focus.step && S.focus.step !== i ? 0.25 : 1 },
+      itemStyle: { color: s.color, opacity: S.focus.step && S.focus.step !== i ? 0.25 : 1 },
       emphasis: { focus: "series" },
       ...(i === NS - 1 ? { markLine: { silent: true, symbol: "none", lineStyle: { color: "#8a8886", type: "solid", width: 1 },
         label: { color: "#605e5c", fontSize: 11, formatter: "{b}" },
         data: [
           ...(met !== "acc" ? [{ name: met === "idx" ? "No bias (100)" : met === "fva" ? "No value added" : "No bias", yAxis: met === "idx" ? 100 : 0, label: { position: "insideEndTop" } }] : []),
           ...(progIdx > 0 ? [{ name: "Sales bias programme", xAxis: tb.labels[progIdx], label: { position: "insideEndTop" } }] : []),
-        ] } } : {}),
+        ] },
+        ...(S.focus.period && tb.keys.includes(S.focus.period) ? { markArea: { silent: true, itemStyle: { color: "rgba(242,166,0,.14)" },
+          data: [[{ xAxis: tb.labels[tb.keys.indexOf(S.focus.period)] }, { xAxis: tb.labels[tb.keys.indexOf(S.focus.period)] }]] } } : {}) } : {}),
     })).map((s, i) => (i === NS - 1 || i === 0 ? { ...s, data: s.data.map((v, j) => (j === s.data.length - 1 && !isMobile() ? { value: v, label: { show: true, position: "right", formatter: p => `${STEPS[i].short} ${fmt(p.value)}`, color: "#191919", fontSize: 11 } } : v)) } : s)),
   }, true);
+  const c = chart("chTrend");
+  if (!c.__wired) {
+    c.__wired = true;
+    c.getZr().on("click", e => {
+      const pt = [e.offsetX, e.offsetY];
+      if (!c.containPixel("grid", pt)) return;
+      const j = Math.round(c.convertFromPixel({ xAxisIndex: 0 }, pt[0]));
+      const keys = c.__keys || [];
+      if (keys[j]) togglePeriod(keys[j]);
+    });
+  }
+  c.__keys = tb.keys;
 }
 function divColor(v, scale = 0.05) {
   const t = Math.max(-1, Math.min(1, v / scale));
@@ -379,16 +451,24 @@ function renderHeatmap(rows) {
   const head = `<tr><th>${esc(DIM_LABEL[dim])}</th><th class="num">Actual</th><th class="num">Statistical<br><span class="muted">accuracy</span></th>${STEPS.slice(1).map(s => `<th class="num">${esc(s.short)}<br><span class="muted">FVA</span></th>`).join("")}<th class="num">Total FVA</th><th class="num">Consensus<br><span class="muted">accuracy</span></th><th class="num">Index</th></tr>`;
   const body = data.map(({ v, m }) => {
     const cells = STEPS.slice(1).map((_, j) => { const i = j + 1; const f = m.acc[i] - m.acc[i - 1]; const c = divColor(f, 0.04);
-      return `<td class="num hm" style="background:${c.bg};color:${c.fg}" title="${esc(v)} · ${esc(STEPS[i].name)}: ${pp(f)}">${pp(f)}</td>`; }).join("");
+      return `<td class="num hm ${S.focus.step === i ? "selcol" : ""}" data-step="${i}" style="background:${c.bg};color:${c.fg}" title="${esc(v)} · ${esc(STEPS[i].name)}: ${pp(f)}. Click to focus.">${pp(f)}</td>`; }).join("");
     const tot = m.acc[NS - 1] - m.acc[0]; const ct = divColor(tot, 0.08);
-    return `<tr><td>${esc(v)}</td><td class="num">${fmtKg(m.A)}</td><td class="num">${pctS(m.acc[0])}</td>${cells}<td class="num hm strong" style="background:${ct.bg};color:${ct.fg}">${pp(tot)}</td><td class="num">${pctS(m.acc[NS - 1])}</td><td class="num">${m.idx[NS - 1].toFixed(0)}</td></tr>`;
+    const key = dim + "=" + v;
+    return `<tr class="clickable ${S.focus.src === "heat" && S.focus.key === key ? "sel" : ""}" data-v="${esc(v)}"><td>${esc(v)}</td><td class="num">${fmtKg(m.A)}</td><td class="num">${pctS(m.acc[0])}</td>${cells}<td class="num hm strong" style="background:${ct.bg};color:${ct.fg}">${pp(tot)}</td><td class="num">${pctS(m.acc[NS - 1])}</td><td class="num">${m.idx[NS - 1].toFixed(0)}</td></tr>`;
   }).join("");
   $("#heatmap").innerHTML = `<table class="t heat"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  $$("#heatmap tr.clickable").forEach(tr => tr.addEventListener("click", e => {
+    const v = tr.dataset.v, key = dim + "=" + v, td = e.target.closest("td[data-step]");
+    if (td && S.focus.src === "heat" && S.focus.key === key) { toggleStep(+td.dataset.step); return; }
+    if (td) setFocus({ conds: [[dim, v]], src: "heat", key, label: `${DIM_LABEL[dim]}: ${v}`, step: +td.dataset.step });
+    else toggleConds("heat", key, [[dim, v]], `${DIM_LABEL[dim]}: ${v}`);
+  }));
 }
 
 // ------------------------------------------------------------------ Deep-dive
 function renderDeep() {
-  const rows = scoped();
+  const base = scoped();
+  const rows = F(base, "deep");
   // levels
   const lv = LEVELS.map(l => ({ l, m: measure(rows, grainKey(l.dims)) }));
   const curIdx = LEVELS.findIndex(l => l.dims.length === S.grain.length && l.dims.every(d => S.grain.includes(d)));
@@ -404,7 +484,7 @@ function renderDeep() {
       ...(i === NS - 1 && curIdx >= 0 ? { markLine: { silent: true, symbol: "none", lineStyle: { color: "#191919", width: 1 }, label: { formatter: "Selected level", color: "#191919", fontSize: 11, position: "insideEndTop" }, data: [{ xAxis: curIdx }] } } : {}) })),
   }, true);
   // lags
-  const lagM = [1, 2, 3].map(l => measure(scoped({ lag: l }), grainKey(S.grain)));
+  const lagM = [1, 2, 3].map(l => measure(F(scoped({ lag: l }), "deep"), grainKey(S.grain)));
   const lagColors = ["#1757ac", "#519ced", "#b6d5f8"];
   chart("chLags").setOption({
     animationDuration: 300,
@@ -415,10 +495,12 @@ function renderDeep() {
     yAxis: { type: "value", scale: true, ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (v * 100).toFixed(0) + "%" } },
     series: [0, 1, 2].map(j => ({ name: `Lag ${j + 1}`, type: "bar", barGap: "10%", data: lagM[j].acc, itemStyle: { color: lagColors[j], borderRadius: [2, 2, 0, 0] } })),
   }, true);
-  renderDrill(rows);
-  renderValueDrivers(rows);
+  bindClick("chLevels", p => { const l = LEVELS[p.dataIndex]; if (l) { S.grain = [...l.dims]; syncGrainUI(); render(); } });
+  bindClick("chLags", p => { S.lag = p.seriesIndex + 1; $$(".lagseg button").forEach(x => x.classList.toggle("on", +x.dataset.v === S.lag)); render(); });
+  renderDrill(F(base, "drill"));
+  renderValueDrivers(F(base, "vd"));
 }
-function renderDrill(rows = scoped()) {
+function renderDrill(rows = F(scoped(), "drill")) {
   const H = S.hier;
   if (!H.length) { $("#drill").innerHTML = `<div class="empty">Pick at least one drill level.</div>`; return; }
   const out = [];
@@ -440,11 +522,19 @@ function renderDrill(rows = scoped()) {
   const cls = v => (v == null ? "" : v >= 0 ? "up" : "down");
   $("#drill").innerHTML = `<table class="t drill"><thead><tr><th>${H.map(h => esc(DIM_LABEL[h])).join(" › ")}</th><th class="num">Actual</th>${STEPS.map(s => `<th class="num"><i class="key" style="background:${s.color}"></i>${esc(s.short)}</th>`).join("")}<th class="num">Total FVA</th><th class="num">Index</th></tr></thead><tbody>
     ${out.map(n => { const tot = n.m.acc[NS - 1] - n.m.acc[0]; const ct = divColor(tot, 0.08);
-      return `<tr class="${n.depth < 0 ? "total" : ""}"><td style="padding-left:${10 + Math.max(0, n.depth) * 18}px">${n.canExpand ? `<button class="tw" data-p="${esc(n.path)}" aria-expanded="${S.expanded.has(n.path)}">${S.expanded.has(n.path) ? "▾" : "▸"}</button>` : n.depth >= 0 ? '<span class="tw-sp"></span>' : ""}${esc(n.label)}</td>
+      const sel = S.focus.src === "drill" && S.focus.key === n.path;
+      return `<tr class="${n.depth < 0 ? "total" : ""} clickable ${sel ? "sel" : ""}" data-p="${esc(n.path)}" data-d="${n.depth}"><td style="padding-left:${10 + Math.max(0, n.depth) * 18}px">${n.canExpand ? `<button class="tw" data-p="${esc(n.path)}" aria-expanded="${S.expanded.has(n.path)}">${S.expanded.has(n.path) ? "▾" : "▸"}</button>` : n.depth >= 0 ? '<span class="tw-sp"></span>' : ""}${esc(n.label)}</td>
       <td class="num">${fmtKg(n.m.A)}</td>${n.m.acc.map((a, i) => `<td class="num ${i && a - n.m.acc[i - 1] < -0.005 ? "down" : ""}" title="${i ? "FVA " + pp(a - n.m.acc[i - 1]) : ""}">${pctS(a)}</td>`).join("")}
       <td class="num hm strong" style="background:${ct.bg};color:${ct.fg}">${pp(tot)}</td><td class="num">${n.m.idx[NS - 1].toFixed(0)}</td></tr>`; }).join("")}
     </tbody></table>`;
-  $$("#drill .tw").forEach(b => b.addEventListener("click", () => { const p = b.dataset.p; S.expanded.has(p) ? S.expanded.delete(p) : S.expanded.add(p); renderDrill(); }));
+  $$("#drill .tw").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const p = b.dataset.p; S.expanded.has(p) ? S.expanded.delete(p) : S.expanded.add(p); renderDrill(); }));
+  $$("#drill tr.clickable").forEach(tr => tr.addEventListener("click", () => {
+    const d = +tr.dataset.d, p = tr.dataset.p;
+    if (d < 0) { setFocus({ conds: [], src: null, key: null, label: null }); return; }
+    const vals = p.split("\u0001").slice(1);
+    const conds = H.slice(0, d + 1).map((h, i) => [h, vals[i]]);
+    toggleConds("drill", p, conds, conds.map(([h, v]) => `${DIM_LABEL[h]}: ${v}`).join(" › "));
+  }));
 }
 function renderValueDrivers(rows) {
   const i = S.vdStep;
@@ -457,10 +547,14 @@ function renderValueDrivers(rows) {
   }
   const list = [...ser.values()].map(s => { let A = 0, eP = 0, eC = 0; for (const a of s.buckets.values()) { A += a.A; eP += Math.abs(a.P - a.A); eC += Math.abs(a.C - a.A); } return { r: s.r, A, eP, eC, d: eC - eP }; });
   const table = arr => `<table class="t"><thead><tr><th>Product</th><th>Customer</th><th>Country</th><th class="num">Actual</th><th class="num">Error change</th><th class="num">FVA</th></tr></thead><tbody>
-    ${arr.map(x => `<tr title="${esc(x.r.demand_planner)} · ${esc(x.r.channel)}"><td>${esc(x.r.product_name)}</td><td>${esc(x.r.customer)}</td><td>${esc(x.r.country)}</td><td class="num">${fmtKg(x.A)}</td>
-      <td class="num ${x.d <= 0 ? "up" : "down"}">${x.d <= 0 ? "−" : "+"}${fmtKg(Math.abs(x.d))}</td><td class="num ${x.d <= 0 ? "up" : "down"}">${pp(x.A ? -x.d / x.A : null)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Nothing in scope.</td></tr>`}</tbody></table>`;
+    ${arr.map(x => { const key = `${x.r.product_name}|${x.r.customer}|${x.r.country}`; return `<tr class="clickable ${S.focus.src === "vd" && S.focus.key === key ? "sel" : ""}" data-k="${esc(key)}" title="${esc(x.r.demand_planner)} · ${esc(x.r.channel)}. Click to focus."><td>${esc(x.r.product_name)}</td><td>${esc(x.r.customer)}</td><td>${esc(x.r.country)}</td><td class="num">${fmtKg(x.A)}</td>
+      <td class="num ${x.d <= 0 ? "up" : "down"}">${x.d <= 0 ? "−" : "+"}${fmtKg(Math.abs(x.d))}</td><td class="num ${x.d <= 0 ? "up" : "down"}">${pp(x.A ? -x.d / x.A : null)}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">Nothing in scope.</td></tr>`}</tbody></table>`;
   $("#vdAdd").innerHTML = table(list.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 8));
   $("#vdDestroy").innerHTML = table(list.filter(x => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 8));
+  $$("#vdAdd tr.clickable, #vdDestroy tr.clickable").forEach(tr => tr.addEventListener("click", () => {
+    const [pn, cu, co] = tr.dataset.k.split("|");
+    toggleConds("vd", tr.dataset.k, [["product_name", pn], ["customer", cu], ["country", co]], `${pn} · ${cu} · ${co}`);
+  }));
 }
 
 // ------------------------------------------------------------------ Method
@@ -486,6 +580,11 @@ function showPage(p) {
 }
 function render() {
   if (!S.rows.length) return;
+  if ((S.focus.conds.length || S.focus.period) && !F(scoped(), "none").length) {
+    Object.assign(S.focus, { conds: [], src: null, key: null, label: null, period: null });
+    toast("Cross-filter cleared: nothing matches the current filters.");
+    renderFocusBar();
+  }
   if (S.page === "leader") renderLeader();
   else if (S.page === "deep") renderDeep();
   else renderMethod();
@@ -495,17 +594,17 @@ function render() {
 function wire() {
   $$(".navbtn[data-page], #pageTabs > button").forEach(b => b.addEventListener("click", () => showPage(b.dataset.page)));
   $$(".lagseg button").forEach(b => b.addEventListener("click", () => { S.lag = +b.dataset.v; $$(".lagseg button").forEach(x => x.classList.toggle("on", +x.dataset.v === S.lag)); render(); }));
-  $$("#bucketSeg button").forEach(b => b.addEventListener("click", () => { S.bucket = b.dataset.v; $$("#bucketSeg button").forEach(x => x.classList.toggle("on", x === b)); render(); }));
+  $$("#bucketSeg button").forEach(b => b.addEventListener("click", () => { S.bucket = b.dataset.v; S.focus.period = null; renderFocusBar(); $$("#bucketSeg button").forEach(x => x.classList.toggle("on", x === b)); render(); }));
   $$("#metricSeg button").forEach(b => b.addEventListener("click", () => { S.metric = b.dataset.v; $$("#metricSeg button").forEach(x => x.classList.toggle("on", x === b)); renderLeader(); }));
   $("#fromM").addEventListener("change", e => { S.from = e.target.value; if (S.to < S.from) { S.to = S.from; $("#toM").value = S.to; } render(); });
   $("#toM").addEventListener("change", e => { S.to = e.target.value; if (S.from > S.to) { S.from = S.to; $("#fromM").value = S.from; } render(); });
   $("#levelPreset").addEventListener("change", e => { if (e.target.value !== "custom") { S.grain = [...LEVELS[+e.target.value].dims]; syncGrainUI(); render(); } });
-  $("#hmDim").addEventListener("change", e => { S.hmDim = e.target.value; renderHeatmap(scoped()); });
-  $("#vdStep").addEventListener("change", e => { S.vdStep = +e.target.value; renderValueDrivers(scoped()); });
+  $("#hmDim").addEventListener("change", e => { S.hmDim = e.target.value; renderHeatmap(F(scoped(), "heat")); });
+  $("#vdStep").addEventListener("change", e => { S.vdStep = +e.target.value; renderValueDrivers(F(scoped(), "vd")); });
   $("#filterToggle").addEventListener("click", e => { e.stopPropagation(); $("#slicers").classList.add("open"); $("#sheetBackdrop").classList.add("open"); });
   $("#sheetBackdrop").addEventListener("click", closeSheet);
   $("#slicers").addEventListener("click", e => e.stopPropagation());
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#slicers").classList.contains("open")) closeSheet(); });
+  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if ($("#slicers").classList.contains("open")) closeSheet(); else if (hasFocus()) clearFocus(); });
   mq.addEventListener("change", () => { closeSheet(); render(); });
 }
 async function boot() {

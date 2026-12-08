@@ -75,6 +75,13 @@ Below 860px wide, the same app switches to a phone layout that scrolls like an a
 | **Planner deep-dive** | Accuracy by level of analysis (most detailed → total); accuracy by lag; an expandable drill-down tree with a hierarchy you choose (e.g. Region › Channel › Species › Product); the series where a chosen step added or destroyed the most value |
 | **Method** | Process steps, definitions and data sources |
 
+**Cross-filtering, as in Power BI.** Click almost anything to focus every other visual on it. A yellow cross-filter bar shows what is selected. Click the same item again, press **Esc**, or use **Clear** to undo.
+- **Rows** in the drill-down, the "Value added by" heatmap and the value-driver tables filter all other charts and KPIs to that region, channel, product or series. The visual you clicked keeps its rows and highlights the selection.
+- **A month** (a column header in the step × month table, or a click on the trend chart) filters everything else to that period and shades it on the trend chart.
+- **A step** (a waterfall bar, a step-table row, a "How often" bar, or a heatmap cell) highlights that step everywhere and opens it in the value-driver list.
+- **A cell** in the step × month table selects that step and month together.
+- On the deep-dive page, clicking a level on the level chart switches the error level, and clicking a lag bar switches the lag.
+
 **The storyline in the sample data.** Every step improves the forecast in some places and periods and worsens it in others:
 
 | Step | Adds value | Destroys value |

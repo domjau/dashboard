@@ -2,577 +2,577 @@
  "comments": [
   {
    "key": [
-    "FSH-1320",
-    "Pier 9 Distribution",
-    "Germany",
-    "2027-09-01"
+    "FSH-1220",
+    "Coastline Foods Retail",
+    "Chile",
+    "2027-10-01"
    ],
-   "category": "Lost business",
-   "body": "Pier 9 Distribution moving part of the volume to a competitor from Sep 2027, reduced by ~30%.",
+   "category": "Customer confirmed",
+   "body": "Call with Coastline Foods Retail buyer – Christmas/Easter programme confirmed, weekly call-offs as forecasted.",
+   "author": "Camila Torres",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1020",
+    "SeaBox Meal Kits",
+    "Spain",
+    "2027-08-01"
+   ],
+   "category": "Phasing / timing",
+   "body": "Customer shifted delivery from Aug 2027 to the following month due to cold-store move.",
    "author": "Sofie Jensen",
    "status": "Open"
   },
   {
    "key": [
-    "FSH-1710",
-    "Galley Contract Catering",
-    "United States",
-    "2027-05-01"
+    "FSH-1130",
+    "FreshWay Grocers",
+    "China",
+    "2027-01-01"
    ],
    "category": "Promotion / campaign",
-   "body": "Galley Contract Catering running a 2-for-1 promotion in May 2027, extra volume for pipeline fill.",
-   "author": "Marcus Reed",
+   "body": "FreshWay Grocers running a 2-for-1 promotion in Jan 2027, extra volume for pipeline fill.",
+   "author": "Wei Zhang",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1120",
+    "Coastline Foods Retail",
+    "China",
+    "2026-12-01"
+   ],
+   "category": "Supply constraint",
+   "body": "Harvest volumes low in Dec 2026 – allocation may apply. Check with supply planning.",
+   "author": "Wei Zhang",
    "status": "Resolved"
   },
   {
    "key": [
-    "FSH-1610",
-    "Coastline Foods Retail",
-    "Germany",
-    "2027-10-01"
+    "FSH-2110",
+    "FreshWay Grocers",
+    "Italy",
+    "2027-03-01"
    ],
-   "category": "Customer confirmed",
-   "body": "Coastline Foods Retail confirmed volumes in writing (PO received) for Oct 2027.",
+   "category": "Lost business",
+   "body": "FreshWay Grocers moving part of the volume to a competitor from Mar 2027, reduced by ~30%.",
    "author": "Sofie Jensen",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1420",
+    "SeaBox Meal Kits",
+    "Chile",
+    "2027-05-01"
+   ],
+   "category": "Lost business",
+   "body": "SeaBox Meal Kits moving part of the volume to a competitor from May 2027, reduced by ~30%.",
+   "author": "Camila Torres",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1230",
+    "QuickCatch Fast Food",
+    "Norway",
+    "2027-01-01"
+   ],
+   "category": "Supply constraint",
+   "body": "Harvest volumes low in Jan 2027 – allocation may apply. Check with supply planning.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1110",
+    "ValuePlus Discount",
+    "Australia",
+    "2027-02-01"
+   ],
+   "category": "Promotion / campaign",
+   "body": "ValuePlus Discount running a 2-for-1 promotion in Feb 2027, extra volume for pipeline fill.",
+   "author": "Wei Zhang",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1210",
+    "FishBite Restaurants",
+    "Brazil",
+    "2027-04-01"
+   ],
+   "category": "New business",
+   "body": "FishBite Restaurants listing our range in 40 new stores from Apr 2027.",
+   "author": "Camila Torres",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-2110",
+    "CrateFresh Online",
+    "United Kingdom",
+    "2027-02-01"
+   ],
+   "category": "Regulatory",
+   "body": "Import health certificate renewal pending; risk of shipment hold in Feb 2027.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1030",
+    "SeaBox Meal Kits",
+    "South Korea",
+    "2027-05-01"
+   ],
+   "category": "Phasing / timing",
+   "body": "Customer shifted delivery from May 2027 to the following month due to cold-store move.",
+   "author": "Wei Zhang",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1030",
+    "Sea Table Restaurants",
+    "United Kingdom",
+    "2027-05-01"
+   ],
+   "category": "Regulatory",
+   "body": "Import health certificate renewal pending; risk of shipment hold in May 2027.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1410",
+    "Pier 9 Distribution",
+    "United States",
+    "2027-05-01"
+   ],
+   "category": "Promotion / campaign",
+   "body": "Pier 9 Distribution running a 2-for-1 promotion in May 2027, extra volume for pipeline fill.",
+   "author": "Marcus Reed",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1040",
+    "Ocean Deli Manufacturing",
+    "Spain",
+    "2026-12-01"
+   ],
+   "category": "Catch / quota",
+   "body": "Quota cut announced for next season; raw material availability at risk around Dec 2026.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1610",
+    "ValuePlus Discount",
+    "Singapore",
+    "2027-05-01"
+   ],
+   "category": "Regulatory",
+   "body": "Import health certificate renewal pending; risk of shipment hold in May 2027.",
+   "author": "Wei Zhang",
    "status": "Open"
   },
   {
    "key": [
     "FSH-1220",
-    "Sea Table Restaurants",
-    "Spain",
-    "2027-02-01"
-   ],
-   "category": "New business",
-   "body": "Sea Table Restaurants listing our range in 40 new stores from Feb 2027.",
-   "author": "Sofie Jensen",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1130",
-    "Blue Dock Wholesale",
-    "Norway",
-    "2026-12-01"
-   ],
-   "category": "Price change",
-   "body": "Price increase of 6% effective Dec 2026 due to higher raw material cost; customer may pre-buy.",
-   "author": "Sofie Jensen",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "Coastline Foods Retail",
-    "South Korea",
-    "2027-06-01"
-   ],
-   "category": "Price change",
-   "body": "Price increase of 6% effective Jun 2027 due to higher raw material cost; customer may pre-buy.",
-   "author": "Wei Zhang",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1910",
     "NorthMart Supermarkets",
-    "United States",
-    "2027-10-01"
-   ],
-   "category": "Customer confirmed",
-   "body": "NorthMart Supermarkets confirmed volumes in writing (PO received) for Oct 2027.",
-   "author": "Marcus Reed",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1610",
-    "ValuePlus Discount",
     "China",
-    "2027-01-01"
-   ],
-   "category": "Phasing / timing",
-   "body": "Customer shifted delivery from Jan 2027 to the following month due to cold-store move.",
-   "author": "Wei Zhang",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1110",
-    "Metro Hospitality Group",
-    "Netherlands",
     "2027-08-01"
    ],
+   "category": "Promotion / campaign",
+   "body": "NorthMart Supermarkets running a 2-for-1 promotion in Aug 2027, extra volume for pipeline fill.",
+   "author": "Wei Zhang",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1610",
+    "Coastline Foods Retail",
+    "United Kingdom",
+    "2027-02-01"
+   ],
    "category": "Regulatory",
-   "body": "Import health certificate renewal pending; risk of shipment hold in Aug 2027.",
+   "body": "Import health certificate renewal pending; risk of shipment hold in Feb 2027.",
+   "author": "Sofie Jensen",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1710",
+    "FreshWay Grocers",
+    "Germany",
+    "2026-11-01"
+   ],
+   "category": "Lost business",
+   "body": "FreshWay Grocers moving part of the volume to a competitor from Nov 2026, reduced by ~30%.",
    "author": "Sofie Jensen",
    "status": "Open"
   },
   {
    "key": [
-    "FSH-1310",
-    "Ocean Deli Manufacturing",
-    "Australia",
-    "2027-03-01"
+    "FSH-1040",
+    "Harbour Catering Co.",
+    "United States",
+    "2026-11-01"
    ],
-   "category": "Tender pending",
-   "body": "Ocean Deli Manufacturing running a private-label tender for 2027 – award expected end of Mar 2027. Volume included at 50% probability.",
-   "author": "Wei Zhang",
+   "category": "Lost business",
+   "body": "Harbour Catering Co. moving part of the volume to a competitor from Nov 2026, reduced by ~30%.",
+   "author": "Marcus Reed",
    "status": "Open"
   },
   {
    "key": [
     "FSH-1110",
     "Sea Table Restaurants",
+    "Spain",
+    "2026-11-01"
+   ],
+   "category": "New business",
+   "body": "Sea Table Restaurants listing our range in 40 new stores from Nov 2026.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1120",
+    "Sea Table Restaurants",
     "Canada",
-    "2027-07-01"
-   ],
-   "category": "Promotion / campaign",
-   "body": "Sea Table Restaurants running a 2-for-1 promotion in Jul 2027, extra volume for pipeline fill.",
-   "author": "Marcus Reed",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1130",
-    "Coastline Foods Retail",
-    "France",
-    "2027-07-01"
-   ],
-   "category": "Tender pending",
-   "body": "Coastline Foods Retail running a private-label tender for 2027 – award expected end of Jul 2027. Volume included at 50% probability.",
-   "author": "Sofie Jensen",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1310",
-    "NorthMart Supermarkets",
-    "Chile",
-    "2027-01-01"
-   ],
-   "category": "Tender pending",
-   "body": "Annual seafood tender at NorthMart Supermarkets submitted; decision pending. Upside if we win the frozen range.",
-   "author": "Camila Torres",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-2010",
-    "Galley Contract Catering",
-    "United States",
-    "2027-04-01"
-   ],
-   "category": "Phasing / timing",
-   "body": "Customer shifted delivery from Apr 2027 to the following month due to cold-store move.",
-   "author": "Marcus Reed",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1010",
-    "ValuePlus Discount",
-    "Netherlands",
-    "2027-03-01"
-   ],
-   "category": "Catch / quota",
-   "body": "Quota cut announced for next season; raw material availability at risk around Mar 2027.",
-   "author": "Sofie Jensen",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "Metro Hospitality Group",
-    "Australia",
-    "2027-05-01"
-   ],
-   "category": "New business",
-   "body": "Metro Hospitality Group listing our range in 40 new stores from May 2027.",
-   "author": "Wei Zhang",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1110",
-    "Harbour Catering Co.",
-    "United States",
-    "2027-04-01"
-   ],
-   "category": "Regulatory",
-   "body": "Import health certificate renewal pending; risk of shipment hold in Apr 2027.",
-   "author": "Marcus Reed",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1030",
-    "Galley Contract Catering",
-    "United States",
-    "2027-02-01"
-   ],
-   "category": "Customer confirmed",
-   "body": "Call with Galley Contract Catering buyer – Christmas/Easter programme confirmed, weekly call-offs as forecasted.",
-   "author": "Marcus Reed",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1410",
-    "Blue Dock Wholesale",
-    "Brazil",
-    "2027-10-01"
-   ],
-   "category": "Regulatory",
-   "body": "Import health certificate renewal pending; risk of shipment hold in Oct 2027.",
-   "author": "Camila Torres",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1320",
-    "Pier 9 Distribution",
-    "Germany",
-    "2026-12-01"
-   ],
-   "category": "Phasing / timing",
-   "body": "Customer shifted delivery from Dec 2026 to the following month due to cold-store move.",
-   "author": "Sofie Jensen",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1420",
-    "CrateFresh Online",
-    "Brazil",
-    "2027-04-01"
-   ],
-   "category": "Price change",
-   "body": "Price increase of 6% effective Apr 2027 due to higher raw material cost; customer may pre-buy.",
-   "author": "Camila Torres",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "Metro Hospitality Group",
-    "China",
-    "2026-11-01"
-   ],
-   "category": "Price change",
-   "body": "Price increase of 6% effective Nov 2026 due to higher raw material cost; customer may pre-buy.",
-   "author": "Wei Zhang",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1420",
-    "NorthMart Supermarkets",
-    "Brazil",
-    "2027-09-01"
-   ],
-   "category": "Customer confirmed",
-   "body": "NorthMart Supermarkets confirmed volumes in writing (PO received) for Sep 2027.",
-   "author": "Camila Torres",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1610",
-    "ValuePlus Discount",
-    "United States",
-    "2027-07-01"
-   ],
-   "category": "Lost business",
-   "body": "ValuePlus Discount moving part of the volume to a competitor from Jul 2027, reduced by ~30%.",
-   "author": "Marcus Reed",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1320",
-    "Pier 9 Distribution",
-    "Germany",
-    "2027-03-01"
-   ],
-   "category": "Promotion / campaign",
-   "body": "Pier 9 Distribution running a 2-for-1 promotion in Mar 2027, extra volume for pipeline fill.",
-   "author": "Sofie Jensen",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-2210",
-    "NorthMart Supermarkets",
-    "Germany",
-    "2027-05-01"
-   ],
-   "category": "Customer confirmed",
-   "body": "Call with NorthMart Supermarkets buyer – Christmas/Easter programme confirmed, weekly call-offs as forecasted.",
-   "author": "Sofie Jensen",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1510",
-    "Baltic Retail Group",
-    "United States",
-    "2027-04-01"
-   ],
-   "category": "Catch / quota",
-   "body": "Quota cut announced for next season; raw material availability at risk around Apr 2027.",
-   "author": "Marcus Reed",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-2110",
-    "CrateFresh Online",
-    "Mexico",
-    "2027-09-01"
-   ],
-   "category": "Customer confirmed",
-   "body": "Call with CrateFresh Online buyer – Christmas/Easter programme confirmed, weekly call-offs as forecasted.",
-   "author": "Marcus Reed",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1510",
-    "FreshWay Grocers",
-    "Germany",
     "2027-03-01"
    ],
    "category": "Tender pending",
-   "body": "FreshWay Grocers running a private-label tender for 2027 – award expected end of Mar 2027. Volume included at 50% probability.",
-   "author": "Sofie Jensen",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1130",
-    "Atlantic Fish Traders",
-    "France",
-    "2027-05-01"
-   ],
-   "category": "Customer confirmed",
-   "body": "Call with Atlantic Fish Traders buyer – Christmas/Easter programme confirmed, weekly call-offs as forecasted.",
-   "author": "Sofie Jensen",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1030",
-    "SeaBox Meal Kits",
-    "South Korea",
-    "2026-11-01"
-   ],
-   "category": "New business",
-   "body": "SeaBox Meal Kits listing our range in 40 new stores from Nov 2026.",
-   "author": "Wei Zhang",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "FreshWay Grocers",
-    "France",
-    "2027-10-01"
-   ],
-   "category": "Catch / quota",
-   "body": "Quota cut announced for next season; raw material availability at risk around Oct 2027.",
-   "author": "Sofie Jensen",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "Metro Hospitality Group",
-    "China",
-    "2026-12-01"
-   ],
-   "category": "Phasing / timing",
-   "body": "Customer shifted delivery from Dec 2026 to the following month due to cold-store move.",
-   "author": "Wei Zhang",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1010",
-    "NorthMart Supermarkets",
-    "Poland",
-    "2027-05-01"
-   ],
-   "category": "Catch / quota",
-   "body": "Quota cut announced for next season; raw material availability at risk around May 2027.",
-   "author": "Sofie Jensen",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1410",
-    "Blue Dock Wholesale",
-    "Japan",
-    "2027-09-01"
-   ],
-   "category": "Supply constraint",
-   "body": "Harvest volumes low in Sep 2027 – allocation may apply. Check with supply planning.",
-   "author": "Wei Zhang",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1410",
-    "Blue Dock Wholesale",
-    "Brazil",
-    "2026-12-01"
-   ],
-   "category": "Phasing / timing",
-   "body": "Customer shifted delivery from Dec 2026 to the following month due to cold-store move.",
-   "author": "Camila Torres",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-2110",
-    "SeaBox Meal Kits",
-    "United States",
-    "2027-05-01"
-   ],
-   "category": "Price change",
-   "body": "Price increase of 6% effective May 2027 due to higher raw material cost; customer may pre-buy.",
+   "body": "Annual seafood tender at Sea Table Restaurants submitted; decision pending. Upside if we win the frozen range.",
    "author": "Marcus Reed",
    "status": "Open"
   },
   {
    "key": [
     "FSH-1020",
-    "FreshWay Grocers",
-    "Spain",
-    "2027-02-01"
+    "SeaBox Meal Kits",
+    "Italy",
+    "2027-09-01"
    ],
-   "category": "Customer confirmed",
-   "body": "FreshWay Grocers confirmed volumes in writing (PO received) for Feb 2027.",
+   "category": "New business",
+   "body": "SeaBox Meal Kits listing our range in 40 new stores from Sep 2027.",
    "author": "Sofie Jensen",
    "status": "Open"
   },
   {
    "key": [
-    "FSH-1220",
-    "Metro Hospitality Group",
-    "United States",
-    "2027-07-01"
+    "FSH-1230",
+    "QuickCatch Fast Food",
+    "Norway",
+    "2027-02-01"
    ],
    "category": "Price change",
-   "body": "Price increase of 6% effective Jul 2027 due to higher raw material cost; customer may pre-buy.",
-   "author": "Marcus Reed",
+   "body": "Price increase of 6% effective Feb 2027 due to higher raw material cost; customer may pre-buy.",
+   "author": "Sofie Jensen",
    "status": "Open"
   },
   {
    "key": [
-    "FSH-1510",
-    "Coastline Foods Retail",
-    "Japan",
-    "2027-07-01"
-   ],
-   "category": "Customer confirmed",
-   "body": "Coastline Foods Retail confirmed volumes in writing (PO received) for Jul 2027.",
-   "author": "Wei Zhang",
-   "status": "Open"
-  },
-  {
-   "key": [
-    "FSH-1520",
-    "Atlantic Fish Traders",
-    "Japan",
-    "2027-01-01"
-   ],
-   "category": "Supply constraint",
-   "body": "Harvest volumes low in Jan 2027 – allocation may apply. Check with supply planning.",
-   "author": "Wei Zhang",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "NorthMart Supermarkets",
+    "FSH-1710",
+    "Sea Table Restaurants",
     "United States",
     "2027-03-01"
    ],
-   "category": "Tender pending",
-   "body": "NorthMart Supermarkets running a private-label tender for 2027 – award expected end of Mar 2027. Volume included at 50% probability.",
+   "category": "Customer confirmed",
+   "body": "Sea Table Restaurants confirmed volumes in writing (PO received) for Mar 2027.",
    "author": "Marcus Reed",
-   "status": "Resolved"
+   "status": "Open"
   },
   {
    "key": [
-    "FSH-2110",
+    "FSH-1030",
     "CrateFresh Online",
     "United States",
-    "2027-04-01"
+    "2026-11-01"
    ],
-   "category": "Catch / quota",
-   "body": "Quota cut announced for next season; raw material availability at risk around Apr 2027.",
+   "category": "Phasing / timing",
+   "body": "Customer shifted delivery from Nov 2026 to the following month due to cold-store move.",
    "author": "Marcus Reed",
-   "status": "Resolved"
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1710",
+    "Sea Table Restaurants",
+    "United States",
+    "2027-06-01"
+   ],
+   "category": "Tender pending",
+   "body": "Sea Table Restaurants running a private-label tender for 2027 – award expected end of Jun 2027. Volume included at 50% probability.",
+   "author": "Marcus Reed",
+   "status": "Open"
   },
   {
    "key": [
     "FSH-1210",
-    "QuickCatch Fast Food",
-    "Germany",
-    "2027-01-01"
-   ],
-   "category": "Lost business",
-   "body": "QuickCatch Fast Food moving part of the volume to a competitor from Jan 2027, reduced by ~30%.",
-   "author": "Sofie Jensen",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1040",
-    "SushiPro Prep",
-    "Brazil",
+    "FishBite Restaurants",
+    "China",
     "2026-12-01"
    ],
-   "category": "New business",
-   "body": "SushiPro Prep listing our range in 40 new stores from Dec 2026.",
-   "author": "Camila Torres",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-1510",
-    "FreshWay Grocers",
-    "China",
-    "2027-06-01"
-   ],
-   "category": "Regulatory",
-   "body": "Import health certificate renewal pending; risk of shipment hold in Jun 2027.",
-   "author": "Wei Zhang",
-   "status": "Resolved"
-  },
-  {
-   "key": [
-    "FSH-2110",
-    "NorthMart Supermarkets",
-    "Japan",
-    "2027-01-01"
-   ],
-   "category": "Promotion / campaign",
-   "body": "NorthMart Supermarkets running a 2-for-1 promotion in Jan 2027, extra volume for pipeline fill.",
+   "category": "Supply constraint",
+   "body": "Harvest volumes low in Dec 2026 – allocation may apply. Check with supply planning.",
    "author": "Wei Zhang",
    "status": "Open"
   },
   {
    "key": [
     "FSH-1110",
-    "FreshWay Grocers",
-    "China",
+    "Sea Table Restaurants",
+    "Spain",
     "2027-04-01"
    ],
-   "category": "Lost business",
-   "body": "FreshWay Grocers moving part of the volume to a competitor from Apr 2027, reduced by ~30%.",
+   "category": "Tender pending",
+   "body": "Sea Table Restaurants running a private-label tender for 2027 – award expected end of Apr 2027. Volume included at 50% probability.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1420",
+    "CrateFresh Online",
+    "South Korea",
+    "2027-08-01"
+   ],
+   "category": "Price change",
+   "body": "Price increase of 6% effective Aug 2027 due to higher raw material cost; customer may pre-buy.",
+   "author": "Wei Zhang",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1810",
+    "Blue Dock Wholesale",
+    "Netherlands",
+    "2027-06-01"
+   ],
+   "category": "Customer confirmed",
+   "body": "Blue Dock Wholesale confirmed volumes in writing (PO received) for Jun 2027.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1030",
+    "CrateFresh Online",
+    "United States",
+    "2027-01-01"
+   ],
+   "category": "Supply constraint",
+   "body": "Harvest volumes low in Jan 2027 – allocation may apply. Check with supply planning.",
+   "author": "Marcus Reed",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1510",
+    "Baltic Retail Group",
+    "Spain",
+    "2027-03-01"
+   ],
+   "category": "Customer confirmed",
+   "body": "Baltic Retail Group confirmed volumes in writing (PO received) for Mar 2027.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1230",
+    "FishBite Restaurants",
+    "Brazil",
+    "2027-03-01"
+   ],
+   "category": "Tender pending",
+   "body": "FishBite Restaurants running a private-label tender for 2027 – award expected end of Mar 2027. Volume included at 50% probability.",
+   "author": "Camila Torres",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1120",
+    "Sea Table Restaurants",
+    "South Korea",
+    "2027-05-01"
+   ],
+   "category": "Price change",
+   "body": "Price increase of 6% effective May 2027 due to higher raw material cost; customer may pre-buy.",
+   "author": "Wei Zhang",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1010",
+    "Atlantic Fish Traders",
+    "Poland",
+    "2027-09-01"
+   ],
+   "category": "Supply constraint",
+   "body": "Harvest volumes low in Sep 2027 – allocation may apply. Check with supply planning.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1330",
+    "Baltic Retail Group",
+    "Netherlands",
+    "2027-04-01"
+   ],
+   "category": "Tender pending",
+   "body": "Annual seafood tender at Baltic Retail Group submitted; decision pending. Upside if we win the frozen range.",
+   "author": "Sofie Jensen",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1310",
+    "ValuePlus Discount",
+    "United Kingdom",
+    "2027-08-01"
+   ],
+   "category": "Price change",
+   "body": "Price increase of 6% effective Aug 2027 due to higher raw material cost; customer may pre-buy.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1110",
+    "ValuePlus Discount",
+    "France",
+    "2027-09-01"
+   ],
+   "category": "Customer confirmed",
+   "body": "Call with ValuePlus Discount buyer – Christmas/Easter programme confirmed, weekly call-offs as forecasted.",
+   "author": "Sofie Jensen",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1410",
+    "Metro Hospitality Group",
+    "Netherlands",
+    "2027-04-01"
+   ],
+   "category": "Customer confirmed",
+   "body": "Metro Hospitality Group confirmed volumes in writing (PO received) for Apr 2027.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1410",
+    "Pier 9 Distribution",
+    "China",
+    "2027-02-01"
+   ],
+   "category": "Regulatory",
+   "body": "Import health certificate renewal pending; risk of shipment hold in Feb 2027.",
+   "author": "Wei Zhang",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1620",
+    "Ocean Deli Manufacturing",
+    "Netherlands",
+    "2027-06-01"
+   ],
+   "category": "Tender pending",
+   "body": "Ocean Deli Manufacturing running a private-label tender for 2027 – award expected end of Jun 2027. Volume included at 50% probability.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1810",
+    "Harbour Catering Co.",
+    "Germany",
+    "2027-09-01"
+   ],
+   "category": "Price change",
+   "body": "Price increase of 6% effective Sep 2027 due to higher raw material cost; customer may pre-buy.",
+   "author": "Sofie Jensen",
+   "status": "Resolved"
+  },
+  {
+   "key": [
+    "FSH-1810",
+    "FishBite Restaurants",
+    "South Korea",
+    "2027-06-01"
+   ],
+   "category": "Phasing / timing",
+   "body": "Customer shifted delivery from Jun 2027 to the following month due to cold-store move.",
+   "author": "Wei Zhang",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1910",
+    "Metro Hospitality Group",
+    "South Korea",
+    "2027-09-01"
+   ],
+   "category": "Regulatory",
+   "body": "Import health certificate renewal pending; risk of shipment hold in Sep 2027.",
+   "author": "Wei Zhang",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1310",
+    "NorthMart Supermarkets",
+    "United States",
+    "2027-09-01"
+   ],
+   "category": "Regulatory",
+   "body": "Import health certificate renewal pending; risk of shipment hold in Sep 2027.",
+   "author": "Marcus Reed",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1410",
+    "Pier 9 Distribution",
+    "Brazil",
+    "2027-03-01"
+   ],
+   "category": "Customer confirmed",
+   "body": "Call with Pier 9 Distribution buyer – Christmas/Easter programme confirmed, weekly call-offs as forecasted.",
+   "author": "Camila Torres",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1330",
+    "ValuePlus Discount",
+    "France",
+    "2027-09-01"
+   ],
+   "category": "Price change",
+   "body": "Price increase of 6% effective Sep 2027 due to higher raw material cost; customer may pre-buy.",
+   "author": "Sofie Jensen",
+   "status": "Open"
+  },
+  {
+   "key": [
+    "FSH-1210",
+    "FishBite Restaurants",
+    "South Korea",
+    "2027-01-01"
+   ],
+   "category": "Customer confirmed",
+   "body": "Call with FishBite Restaurants buyer – Christmas/Easter programme confirmed, weekly call-offs as forecasted.",
    "author": "Wei Zhang",
    "status": "Open"
   }
@@ -580,289 +580,256 @@
  "overrides": [
   {
    "key": [
-    "FSH-1320",
-    "Pier 9 Distribution",
-    "Germany",
-    "2027-09-01"
-   ],
-   "override_kg": 5318.5,
-   "author": "Sofie Jensen",
-   "note": "Lost business"
-  },
-  {
-   "key": [
-    "FSH-1710",
-    "Galley Contract Catering",
-    "United States",
-    "2027-05-01"
-   ],
-   "override_kg": 15894.6,
-   "author": "Marcus Reed",
-   "note": "Promotion / campaign"
-  },
-  {
-   "key": [
-    "FSH-1220",
-    "Sea Table Restaurants",
-    "Spain",
-    "2027-02-01"
-   ],
-   "override_kg": 13157.5,
-   "author": "Sofie Jensen",
-   "note": "New business"
-  },
-  {
-   "key": [
-    "FSH-1310",
-    "Ocean Deli Manufacturing",
-    "Australia",
-    "2027-03-01"
-   ],
-   "override_kg": 5510.1,
-   "author": "Wei Zhang",
-   "note": "Tender pending"
-  },
-  {
-   "key": [
-    "FSH-1110",
-    "Sea Table Restaurants",
-    "Canada",
-    "2027-07-01"
-   ],
-   "override_kg": 3656.2,
-   "author": "Marcus Reed",
-   "note": "Promotion / campaign"
-  },
-  {
-   "key": [
-    "FSH-1130",
+    "FSH-1120",
     "Coastline Foods Retail",
-    "France",
-    "2027-07-01"
+    "China",
+    "2026-12-01"
    ],
-   "override_kg": 4227.5,
-   "author": "Sofie Jensen",
-   "note": "Tender pending"
-  },
-  {
-   "key": [
-    "FSH-1010",
-    "ValuePlus Discount",
-    "Netherlands",
-    "2027-03-01"
-   ],
-   "override_kg": 5357.9,
-   "author": "Sofie Jensen",
-   "note": "Catch / quota"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "Metro Hospitality Group",
-    "Australia",
-    "2027-05-01"
-   ],
-   "override_kg": 3520.9,
-   "author": "Wei Zhang",
-   "note": "New business"
-  },
-  {
-   "key": [
-    "FSH-1030",
-    "Galley Contract Catering",
-    "United States",
-    "2027-02-01"
-   ],
-   "override_kg": 10867.3,
-   "author": "Marcus Reed",
-   "note": "Customer confirmed"
-  },
-  {
-   "key": [
-    "FSH-1420",
-    "NorthMart Supermarkets",
-    "Brazil",
-    "2027-09-01"
-   ],
-   "override_kg": 4141.8,
-   "author": "Camila Torres",
-   "note": "Customer confirmed"
-  },
-  {
-   "key": [
-    "FSH-1610",
-    "ValuePlus Discount",
-    "United States",
-    "2027-07-01"
-   ],
-   "override_kg": 12991.6,
-   "author": "Marcus Reed",
-   "note": "Lost business"
-  },
-  {
-   "key": [
-    "FSH-1320",
-    "Pier 9 Distribution",
-    "Germany",
-    "2027-03-01"
-   ],
-   "override_kg": 7504.8,
-   "author": "Sofie Jensen",
-   "note": "Promotion / campaign"
-  },
-  {
-   "key": [
-    "FSH-2210",
-    "NorthMart Supermarkets",
-    "Germany",
-    "2027-05-01"
-   ],
-   "override_kg": 2814.5,
-   "author": "Sofie Jensen",
-   "note": "Customer confirmed"
-  },
-  {
-   "key": [
-    "FSH-1510",
-    "Baltic Retail Group",
-    "United States",
-    "2027-04-01"
-   ],
-   "override_kg": 7317.4,
-   "author": "Marcus Reed",
-   "note": "Catch / quota"
-  },
-  {
-   "key": [
-    "FSH-2110",
-    "CrateFresh Online",
-    "Mexico",
-    "2027-09-01"
-   ],
-   "override_kg": 822.7,
-   "author": "Marcus Reed",
-   "note": "Customer confirmed"
-  },
-  {
-   "key": [
-    "FSH-1510",
-    "FreshWay Grocers",
-    "Germany",
-    "2027-03-01"
-   ],
-   "override_kg": 11173.8,
-   "author": "Sofie Jensen",
-   "note": "Tender pending"
-  },
-  {
-   "key": [
-    "FSH-1130",
-    "Atlantic Fish Traders",
-    "France",
-    "2027-05-01"
-   ],
-   "override_kg": 16542.9,
-   "author": "Sofie Jensen",
-   "note": "Customer confirmed"
-  },
-  {
-   "key": [
-    "FSH-1030",
-    "SeaBox Meal Kits",
-    "South Korea",
-    "2026-11-01"
-   ],
-   "override_kg": 2659.9,
-   "author": "Wei Zhang",
-   "note": "New business"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "FreshWay Grocers",
-    "France",
-    "2027-10-01"
-   ],
-   "override_kg": 11385.3,
-   "author": "Sofie Jensen",
-   "note": "Catch / quota"
-  },
-  {
-   "key": [
-    "FSH-1410",
-    "Blue Dock Wholesale",
-    "Japan",
-    "2027-09-01"
-   ],
-   "override_kg": 17451.5,
+   "override_kg": 7949.8,
    "author": "Wei Zhang",
    "note": "Supply constraint"
   },
   {
    "key": [
-    "FSH-1020",
+    "FSH-2110",
     "FreshWay Grocers",
-    "Spain",
-    "2027-02-01"
-   ],
-   "override_kg": 4998.6,
-   "author": "Sofie Jensen",
-   "note": "Customer confirmed"
-  },
-  {
-   "key": [
-    "FSH-1510",
-    "Coastline Foods Retail",
-    "Japan",
-    "2027-07-01"
-   ],
-   "override_kg": 16025.1,
-   "author": "Wei Zhang",
-   "note": "Customer confirmed"
-  },
-  {
-   "key": [
-    "FSH-1910",
-    "NorthMart Supermarkets",
-    "United States",
+    "Italy",
     "2027-03-01"
    ],
-   "override_kg": 30358.9,
-   "author": "Marcus Reed",
-   "note": "Tender pending"
+   "override_kg": 2186.9,
+   "author": "Sofie Jensen",
+   "note": "Lost business"
   },
   {
    "key": [
-    "FSH-2110",
-    "CrateFresh Online",
-    "United States",
-    "2027-04-01"
+    "FSH-1420",
+    "SeaBox Meal Kits",
+    "Chile",
+    "2027-05-01"
    ],
-   "override_kg": 4329.4,
-   "author": "Marcus Reed",
-   "note": "Catch / quota"
+   "override_kg": 926.0,
+   "author": "Camila Torres",
+   "note": "Lost business"
   },
   {
    "key": [
-    "FSH-2110",
-    "NorthMart Supermarkets",
-    "Japan",
+    "FSH-1230",
+    "QuickCatch Fast Food",
+    "Norway",
     "2027-01-01"
    ],
-   "override_kg": 10915.7,
+   "override_kg": 4609.6,
+   "author": "Sofie Jensen",
+   "note": "Supply constraint"
+  },
+  {
+   "key": [
+    "FSH-1110",
+    "ValuePlus Discount",
+    "Australia",
+    "2027-02-01"
+   ],
+   "override_kg": 9955.3,
    "author": "Wei Zhang",
    "note": "Promotion / campaign"
   },
   {
    "key": [
-    "FSH-1110",
-    "FreshWay Grocers",
-    "China",
+    "FSH-1210",
+    "FishBite Restaurants",
+    "Brazil",
     "2027-04-01"
    ],
-   "override_kg": 16651.0,
-   "author": "Wei Zhang",
+   "override_kg": 4661.9,
+   "author": "Camila Torres",
+   "note": "New business"
+  },
+  {
+   "key": [
+    "FSH-1410",
+    "Pier 9 Distribution",
+    "United States",
+    "2027-05-01"
+   ],
+   "override_kg": 27821.3,
+   "author": "Marcus Reed",
+   "note": "Promotion / campaign"
+  },
+  {
+   "key": [
+    "FSH-1040",
+    "Ocean Deli Manufacturing",
+    "Spain",
+    "2026-12-01"
+   ],
+   "override_kg": 20488.2,
+   "author": "Sofie Jensen",
+   "note": "Catch / quota"
+  },
+  {
+   "key": [
+    "FSH-1710",
+    "FreshWay Grocers",
+    "Germany",
+    "2026-11-01"
+   ],
+   "override_kg": 3037.2,
+   "author": "Sofie Jensen",
    "note": "Lost business"
+  },
+  {
+   "key": [
+    "FSH-1120",
+    "Sea Table Restaurants",
+    "Canada",
+    "2027-03-01"
+   ],
+   "override_kg": 7731.4,
+   "author": "Marcus Reed",
+   "note": "Tender pending"
+  },
+  {
+   "key": [
+    "FSH-1020",
+    "SeaBox Meal Kits",
+    "Italy",
+    "2027-09-01"
+   ],
+   "override_kg": 2609.3,
+   "author": "Sofie Jensen",
+   "note": "New business"
+  },
+  {
+   "key": [
+    "FSH-1710",
+    "Sea Table Restaurants",
+    "United States",
+    "2027-03-01"
+   ],
+   "override_kg": 11694.2,
+   "author": "Marcus Reed",
+   "note": "Customer confirmed"
+  },
+  {
+   "key": [
+    "FSH-1710",
+    "Sea Table Restaurants",
+    "United States",
+    "2027-06-01"
+   ],
+   "override_kg": 13406.4,
+   "author": "Marcus Reed",
+   "note": "Tender pending"
+  },
+  {
+   "key": [
+    "FSH-1810",
+    "Blue Dock Wholesale",
+    "Netherlands",
+    "2027-06-01"
+   ],
+   "override_kg": 3024.5,
+   "author": "Sofie Jensen",
+   "note": "Customer confirmed"
+  },
+  {
+   "key": [
+    "FSH-1030",
+    "CrateFresh Online",
+    "United States",
+    "2027-01-01"
+   ],
+   "override_kg": 1571.9,
+   "author": "Marcus Reed",
+   "note": "Supply constraint"
+  },
+  {
+   "key": [
+    "FSH-1510",
+    "Baltic Retail Group",
+    "Spain",
+    "2027-03-01"
+   ],
+   "override_kg": 6114.8,
+   "author": "Sofie Jensen",
+   "note": "Customer confirmed"
+  },
+  {
+   "key": [
+    "FSH-1230",
+    "FishBite Restaurants",
+    "Brazil",
+    "2027-03-01"
+   ],
+   "override_kg": 36103.9,
+   "author": "Camila Torres",
+   "note": "Tender pending"
+  },
+  {
+   "key": [
+    "FSH-1010",
+    "Atlantic Fish Traders",
+    "Poland",
+    "2027-09-01"
+   ],
+   "override_kg": 2986.6,
+   "author": "Sofie Jensen",
+   "note": "Supply constraint"
+  },
+  {
+   "key": [
+    "FSH-1110",
+    "ValuePlus Discount",
+    "France",
+    "2027-09-01"
+   ],
+   "override_kg": 7346.1,
+   "author": "Sofie Jensen",
+   "note": "Customer confirmed"
+  },
+  {
+   "key": [
+    "FSH-1410",
+    "Metro Hospitality Group",
+    "Netherlands",
+    "2027-04-01"
+   ],
+   "override_kg": 3346.4,
+   "author": "Sofie Jensen",
+   "note": "Customer confirmed"
+  },
+  {
+   "key": [
+    "FSH-1620",
+    "Ocean Deli Manufacturing",
+    "Netherlands",
+    "2027-06-01"
+   ],
+   "override_kg": 30999.0,
+   "author": "Sofie Jensen",
+   "note": "Tender pending"
+  },
+  {
+   "key": [
+    "FSH-1410",
+    "Pier 9 Distribution",
+    "Brazil",
+    "2027-03-01"
+   ],
+   "override_kg": 9968.3,
+   "author": "Camila Torres",
+   "note": "Customer confirmed"
+  },
+  {
+   "key": [
+    "FSH-1210",
+    "FishBite Restaurants",
+    "South Korea",
+    "2027-01-01"
+   ],
+   "override_kg": 8018.7,
+   "author": "Wei Zhang",
+   "note": "Customer confirmed"
   }
  ]
 }

@@ -1,19 +1,38 @@
-"""Generate a realistic 3,000-row seafood demand plan (sample data, fictional).
+"""Generate a realistic seafood demand plan with a multi-step forecasting process (fictional sample data).
 
-Grain: Product x Customer x Country x Month
-Horizon: 6 months of actuals (May-Oct 2026) + 12 months of forecast (Nov 2026 - Oct 2027)
-Units: kg and EUR
+Key figures, in the order different people update the forecast:
+  1. Statistical forecast      – system model (stat_forecast_kg)
+  2. Baseline forecast         – demand planner cleanses the stat (baseline_kg)
+  3. Trials                    – application / product team adds trial volumes (trials_kg, incremental)
+  4. Open opportunities        – key account / BD adds weighted pipeline (opportunities_kg, incremental)
+  5. Local sales forecast      – local sales team's full forecast (local_sales_kg)
+  6. Consensus demand          – agreed in the S&OP meeting (consensus_kg)
 
-Output: data/demand_plan.csv, data/seed_comments.json
+Outputs
+  data/demand_plan.csv        3,000 rows  Product x Customer x Country x Month (May 2026 - Oct 2027)
+                                          actual months carry the lag-1 snapshot of every key figure
+  data/forecast_snapshot.csv  ~6,000 rows Product x Customer x Country x Target month (Nov 2025 - Oct 2026)
+                                          x Lag (1, 2, 3 months) – history used for forecast value added (FVA)
+  data/seed_comments.json     planner comments + overrides for the writeback app
 """
 import csv, json, math, random, datetime as dt, os
 
 random.seed(7)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-ACT_MONTHS = [dt.date(2026, m, 1) for m in range(5, 11)]  # May..Oct 2026
-FC_MONTHS = [dt.date(2026 + (m > 12), (m - 1) % 12 + 1, 1) for m in range(11, 23)]  # Nov 26..Oct 27
-MONTHS = ACT_MONTHS + FC_MONTHS
+
+def month(y, m):
+    return dt.date(y + (m - 1) // 12, (m - 1) % 12 + 1, 1)
+
+
+SIM_MONTHS = [month(2025, m) for m in range(5, 5 + 30)]          # May 2025 .. Oct 2027
+HIST_MONTHS = [month(2025, m) for m in range(11, 11 + 12)]       # Nov 2025 .. Oct 2026 (FVA history)
+ACT_MONTHS = [month(2026, m) for m in range(5, 11)]              # May .. Oct 2026 (actuals in plan)
+FC_MONTHS = [month(2026, m) for m in range(11, 23)]              # Nov 2026 .. Oct 2027
+PLAN_MONTHS = ACT_MONTHS + FC_MONTHS
+CYCLE = dt.date(2026, 11, 1)                                     # current plan cycle
+LAGS = (1, 2, 3)
+BIAS_PROGRAM_START = dt.date(2026, 6, 1)                         # sales forecast-bias initiative
 
 # ---- Products: code, name, species, format, list price EUR/kg, channels served
 PRODUCTS = [
@@ -45,14 +64,17 @@ PRODUCTS = [
 LAUNCH = ("FSH-2210", "Plant-Fed Salmon Poke Cubes", "Salmon", "Fresh", 21.50, ["Retail"])
 
 REGIONS = {
-    "EMEA":          {"planner": "Sofie Jensen",   "countries": {"Germany": 1.2, "France": 1.1, "Norway": 0.7, "Netherlands": 0.8, "Spain": 1.2, "Poland": 0.8, "United Kingdom": 1.1, "Italy": 0.9}},
-    "North America": {"planner": "Marcus Reed",    "countries": {"United States": 2.4, "Canada": 0.8, "Mexico": 0.6}},
-    "LATAM":         {"planner": "Camila Torres",  "countries": {"Brazil": 1.4, "Chile": 0.7, "Argentina": 0.5}},
-    "APAC":          {"planner": "Wei Zhang",      "countries": {"China": 1.8, "Japan": 1.4, "South Korea": 0.8, "Singapore": 0.5, "Australia": 0.7}},
+    "EMEA":          {"planner": "Sofie Jensen",  "countries": {"Germany": 1.2, "France": 1.1, "Norway": 0.7, "Netherlands": 0.8, "Spain": 1.2, "Poland": 0.8, "United Kingdom": 1.1, "Italy": 0.9}},
+    "North America": {"planner": "Marcus Reed",   "countries": {"United States": 2.4, "Canada": 0.8, "Mexico": 0.6}},
+    "LATAM":         {"planner": "Camila Torres", "countries": {"Brazil": 1.4, "Chile": 0.7, "Argentina": 0.5}},
+    "APAC":          {"planner": "Wei Zhang",     "countries": {"China": 1.8, "Japan": 1.4, "South Korea": 0.8, "Singapore": 0.5, "Australia": 0.7}},
 }
 REGION_PRICE = {"EMEA": 1.05, "North America": 1.08, "LATAM": 0.93, "APAC": 1.02}
+# Process behaviour per region: planner skill at cleansing the stat, sales customer insight, sales optimism
+PLANNER_SKILL = {"EMEA": 0.55, "North America": 0.40, "LATAM": 0.15, "APAC": 0.45}
+SALES_INSIGHT = {"EMEA": 0.35, "North America": 0.30, "LATAM": 0.20, "APAC": 0.15}
+SALES_OPTIMISM = {"EMEA": 0.04, "North America": 0.08, "LATAM": 0.15, "APAC": 0.09}
 
-# Fictional customers per sales channel
 CUSTOMERS = {
     "Retail":          ["NorthMart Supermarkets", "FreshWay Grocers", "Baltic Retail Group", "Coastline Foods Retail", "ValuePlus Discount"],
     "Foodservice":     ["Harbour Catering Co.", "Sea Table Restaurants", "Metro Hospitality Group", "Galley Contract Catering"],
@@ -61,90 +83,129 @@ CUSTOMERS = {
     "QSR":             ["FishBite Restaurants", "QuickCatch Fast Food"],
     "E-commerce":      ["CrateFresh Online", "SeaBox Meal Kits"],
 }
-# Base monthly volume (kg) per account by channel, and annual growth
 CH_BASE = {"Retail": 7000, "Foodservice": 4200, "Wholesale": 9000, "Food Processing": 11000, "QSR": 8000, "E-commerce": 1600}
 CH_GROWTH = {"Retail": 0.03, "Foodservice": 0.04, "Wholesale": 0.01, "Food Processing": 0.03, "QSR": 0.05, "E-commerce": 0.14}
 
 
-def season(species, fmt, month, region):
-    """Seasonality index for a calendar month (1..12)."""
-    south = region in ("LATAM",) or False
-    m = month
+def season(species, fmt, m, region):
+    south = region == "LATAM"
     s = 1.0
     if fmt == "Smoked" and species == "Salmon":
-        s += {12: 0.85, 11: 0.25, 1: -0.15, 4: 0.12}.get(m, 0)          # Christmas & Easter peaks
+        s += {12: 0.85, 11: 0.25, 1: -0.15, 4: 0.12}.get(m, 0)
     elif species == "Cod" or fmt == "Salted":
-        s += {12: 0.30, 3: 0.35, 4: 0.30, 2: 0.10}.get(m, 0)            # Christmas + Lent/Easter
+        s += {12: 0.30, 3: 0.35, 4: 0.30, 2: 0.10}.get(m, 0)
     elif species == "Shrimp":
         s += 0.22 * math.cos((m - (1 if south else 7)) / 12 * 2 * math.pi) + (0.25 if m == 12 else 0)
     elif species == "Herring":
-        s += {6: 0.55, 12: 0.45, 4: 0.15}.get(m, 0)                     # Midsummer & Christmas
+        s += {6: 0.55, 12: 0.45, 4: 0.15}.get(m, 0)
     elif species == "Mackerel":
-        s += 0.18 * math.cos((m - 9) / 12 * 2 * math.pi)                # autumn season
+        s += 0.18 * math.cos((m - 9) / 12 * 2 * math.pi)
     elif species == "Tuna" and fmt == "Canned":
-        s += {1: 0.12, 9: 0.08}.get(m, 0)                               # promo windows
+        s += {1: 0.12, 9: 0.08}.get(m, 0)
     elif species == "Pollock":
-        s += 0.10 * math.cos((m - 1) / 12 * 2 * math.pi)                # winter comfort food
+        s += 0.10 * math.cos((m - 1) / 12 * 2 * math.pi)
     else:
         s += 0.06 * math.cos((m - 12) / 12 * 2 * math.pi)
     return max(0.4, s)
 
 
-def month_idx(d):  # months since Jan 2026
+def midx(d):
     return (d.year - 2026) * 12 + d.month - 1
 
 
-def build_series(region, country, cweight, product, customer, channel, start_idx=0, launch=False):
-    code, name, species, fmt, price, _ = product
-    base = CH_BASE[channel] * cweight * random.uniform(0.35, 1.6)
-    growth = CH_GROWTH[channel] + random.uniform(-0.05, 0.05)
-    price_kg = round(price * REGION_PRICE[region] * random.uniform(0.92, 1.08), 2)
-    bias = random.uniform(-0.06, 0.08)          # stat model bias for this series
-    noise = random.uniform(0.06, 0.18)          # demand volatility (fresh fish is volatile)
-    if fmt == "Fresh":
-        noise += 0.04
-    lumpy = channel in ("Wholesale", "Food Processing") and random.random() < 0.35
-    rows = []
-    for i, d in enumerate(MONTHS):
-        if i < start_idx:
-            continue
-        t = month_idx(d)
-        trend = (1 + growth) ** (t / 12)
-        seas = season(species, fmt, d.month, region)
-        if launch:  # S-curve ramp for the new launch
-            trend *= 1 / (1 + math.exp(-(t - 15) / 1.6)) * 1.4
-        true_demand = base * trend * seas
-        py = 0.0 if launch else base * (1 + growth) ** ((t - 12) / 12) * seas * random.uniform(0.9, 1.1)
-        stat = true_demand * (1 + bias) * random.uniform(0.97, 1.03)
-        if d in ACT_MONTHS:
-            shock = random.gauss(0, noise)
-            if lumpy and random.random() < 0.25:
-                shock += random.choice([-0.45, 0.4])
-            actual = max(0.0, true_demand * (1 + shock))
-            consensus = stat * random.uniform(0.95, 1.06)
-            ptype = "Actual"
-        else:
-            actual = None
-            consensus = stat * random.uniform(0.94, 1.08)   # sales / market intelligence on top of stat
-            ptype = "Forecast"
-        rows.append({
-            "plan_cycle": "2026-11",
-            "product_code": code, "product_name": name, "species": species, "product_format": fmt,
-            "channel": channel, "region": region, "country": country, "customer": customer,
-            "demand_planner": REGIONS[region]["planner"],
-            "period": d.isoformat(), "period_type": ptype,
-            "actual_kg": None if actual is None else round(actual, 1),
-            "stat_forecast_kg": round(stat, 1), "consensus_kg": round(consensus, 1),
-            "prior_year_kg": round(py, 1), "price_eur_per_kg": price_kg,
-        })
-    return rows
+def months_between(a, b):
+    return (b.year - a.year) * 12 + b.month - a.month
+
+
+class Series:
+    """One Product x Customer x Country demand stream with its forecasting process."""
+
+    def __init__(self, region, country, cweight, product, customer, channel, launch=False):
+        self.region, self.country, self.product, self.customer, self.channel = region, country, product, customer, channel
+        code, name, species, fmt, price, _ = product
+        self.species, self.fmt = species, fmt
+        self.launch = launch
+        self.base = CH_BASE[channel] * cweight * random.uniform(0.35, 1.6)
+        self.growth = CH_GROWTH[channel] + random.uniform(-0.05, 0.05)
+        self.price = round(price * REGION_PRICE[region] * random.uniform(0.92, 1.08), 2)
+        self.noise = random.uniform(0.18, 0.36) + (0.08 if fmt == "Fresh" else 0)
+        self.stat_bias = random.uniform(-0.05, 0.06)
+        self.season_damp = random.uniform(0.25, 0.55)      # stat under-reacts to seasonality
+        self.lumpy = channel in ("Wholesale", "Food Processing") and random.random() < 0.35
+        self.skill = min(0.9, max(0.0, PLANNER_SKILL[region] + random.uniform(-0.15, 0.15)))
+        self.insight = max(0.0, SALES_INSIGHT[region] + random.uniform(-0.1, 0.1))
+        self.optimism = SALES_OPTIMISM[region] + random.uniform(-0.03, 0.05)
+        # demand drivers per month
+        self.true, self.shock, self.trial_real, self.trial_plan, self.opp_real, self.opp_plan = {}, {}, {}, {}, {}, {}
+        has_trials = random.random() < 0.30
+        has_opps = random.random() < 0.40
+        opp_start = random.choice(SIM_MONTHS[4:])
+        opp_value = self.base * random.uniform(0.10, 0.40)
+        opp_prob = random.uniform(0.3, 0.8)                 # probability stated in CRM
+        opp_won = random.random() < opp_prob * 0.7          # pipelines are optimistic
+        for d in SIM_MONTHS:
+            t = midx(d)
+            trend = (1 + self.growth) ** (t / 12)
+            if launch:
+                trend *= 1 / (1 + math.exp(-(t - 15) / 1.6)) * 1.4
+            self.true[d] = self.base * trend * season(species, fmt, d.month, region)
+            sh = random.gauss(0, self.noise)
+            if self.lumpy and random.random() < 0.25:
+                sh += random.choice([-0.45, 0.4])
+            self.shock[d] = sh
+            # trials: planned trial volumes, some do not happen, some volumes differ
+            planned = has_trials and random.random() < 0.35
+            tv = self.base * random.uniform(0.04, 0.15) if planned else 0.0
+            self.trial_plan[d] = tv
+            self.trial_real[d] = tv * random.uniform(0.3, 1.2) if planned and random.random() < 0.7 else 0.0
+            # opportunities: weighted pipeline from start month, realised only if won
+            active = has_opps and d >= opp_start
+            self.opp_plan[d] = opp_value * opp_prob if active else 0.0
+            self.opp_real[d] = opp_value * random.uniform(0.8, 1.1) if active and opp_won else 0.0
+
+    def actual(self, d):
+        return max(0.0, self.true[d] * (1 + self.shock[d]) + self.trial_real[d] + self.opp_real[d])
+
+    def key_figures(self, target, lag):
+        """Forecast for `target` as published `lag` months earlier, for each step of the process."""
+        lf = 1 + 0.3 * (min(lag, 6) - 1)                   # errors grow with lag
+        info = max(0.0, 1 - 0.3 * (lag - 1))                # customer insight fades with lag
+        D = self.true[target]
+        seas = season(self.species, self.fmt, target.month, self.region)
+        flat = D / seas
+        # 1) statistical: model error + bias + damped seasonality
+        stat = (flat * (1 + (seas - 1) * (1 - self.season_damp))) * (1 + self.stat_bias + random.gauss(0, 0.12 * lf))
+        # 2) baseline: planner pulls stat toward true baseline demand (skill), occasional fat-finger adjustment
+        base = stat + self.skill * (D - stat) + random.gauss(0, 0.025) * D
+        if random.random() < 0.06:
+            base *= random.choice([0.85, 1.15])
+        # 3) trials (incremental): application team's plan, optimistic and noisier at long lags
+        trials = self.trial_plan[target] * random.uniform(0.8, 1.4) * (1 if lag <= 2 else random.uniform(0.6, 1.3))
+        # 4) open opportunities (incremental): weighted pipeline
+        opps = self.opp_plan[target] * random.uniform(0.9, 1.15)
+        f4 = base + trials + opps
+        # 5) local sales: customer insight on the shock, plus optimism (halved after the bias initiative)
+        cycle = month(target.year, target.month - lag)
+        opt = self.optimism * (0.35 if cycle >= BIAS_PROGRAM_START else 1.0)
+        local = f4 + self.insight * info * self.shock[target] * D + opt * f4 + random.gauss(0, 0.06 * lf) * f4
+        # 6) consensus: S&OP removes most of the optimism and nudges toward realised trial/opportunity knowledge
+        knowledge = 0.25 * info * ((self.trial_real[target] - trials) + (self.opp_real[target] - opps))
+        cons = local - 0.7 * opt * f4 + knowledge + random.gauss(0, 0.012) * f4
+        r = lambda v: round(max(0.0, v), 1)
+        return {"stat_forecast_kg": r(stat), "baseline_kg": r(base), "trials_kg": r(trials), "opportunities_kg": r(opps),
+                "local_sales_kg": r(local), "consensus_kg": r(cons)}
+
+    def dims(self):
+        code, name, species, fmt, _, _ = self.product
+        return {"product_code": code, "product_name": name, "species": species, "product_format": fmt,
+                "channel": self.channel, "region": self.region, "country": self.country, "customer": self.customer,
+                "demand_planner": REGIONS[self.region]["planner"]}
 
 
 def main():
-    combos = set()
-    rows = []
+    combos, series = set(), []
     region_w = {"EMEA": 0.42, "North America": 0.22, "LATAM": 0.12, "APAC": 0.24}
-    while len(combos) < 166:
+    while len(series) < 166:
         region = random.choices(list(region_w), weights=region_w.values())[0]
         countries = REGIONS[region]["countries"]
         country = random.choices(list(countries), weights=countries.values())[0]
@@ -155,18 +216,43 @@ def main():
         if key in combos:
             continue
         combos.add(key)
-        rows += build_series(region, country, countries[country], prod, customer, channel)
-    # New product launch: no history, 12 forecast months only -> 166*18 + 12 = 3,000 rows
-    rows += build_series("EMEA", "Germany", 1.2, LAUNCH, "NorthMart Supermarkets", "Retail",
-                         start_idx=len(ACT_MONTHS), launch=True)
-    rows.sort(key=lambda r: (r["region"], r["country"], r["channel"], r["product_code"], r["customer"], r["period"]))
-    assert len(rows) == 3000, len(rows)
+        series.append(Series(region, country, countries[country], prod, customer, channel))
+    launch = Series("EMEA", "Germany", 1.2, LAUNCH, "NorthMart Supermarkets", "Retail", launch=True)
 
+    plan, snaps = [], []
+    for s in series + [launch]:
+        for d in PLAN_MONTHS:
+            if s.launch and d < FC_MONTHS[0]:
+                continue
+            is_act = d in ACT_MONTHS
+            kf = s.key_figures(d, 1 if is_act else months_between(CYCLE, d) + 1)
+            py_d = month(d.year - 1, d.month)
+            row = {"plan_cycle": "2026-11", **s.dims(), "period": d.isoformat(),
+                   "period_type": "Actual" if is_act else "Forecast",
+                   "actual_kg": round(s.actual(d), 1) if is_act else None, **kf,
+                   "prior_year_kg": 0.0 if s.launch else round(s.actual(py_d), 1),
+                   "price_eur_per_kg": s.price}
+            plan.append(row)
+            if is_act:  # keep lag-1 values identical in both tables
+                s.__dict__.setdefault("lag1", {})[d] = kf
+        if s.launch:
+            continue
+        for d in HIST_MONTHS:
+            for lag in LAGS:
+                kf = s.lag1[d] if (lag == 1 and d in ACT_MONTHS) else s.key_figures(d, lag)
+                snaps.append({"product_code": s.product[0], "customer": s.customer, "country": s.country,
+                              "target_period": d.isoformat(), "lag": lag,
+                              "snapshot_cycle": month(d.year, d.month - lag).isoformat()[:7],
+                              "actual_kg": round(s.actual(d), 1), **kf})
+
+    plan.sort(key=lambda r: (r["region"], r["country"], r["channel"], r["product_code"], r["customer"], r["period"]))
+    assert len(plan) == 3000, len(plan)
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
-    with open(os.path.join(ROOT, "data", "demand_plan.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-        w.writeheader()
-        w.writerows(rows)
+    for name, rows in (("demand_plan.csv", plan), ("forecast_snapshot.csv", snaps)):
+        with open(os.path.join(ROOT, "data", name), "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            w.writeheader()
+            w.writerows(rows)
 
     # Seed comments: business context a demand planner would add
     templates = [
@@ -183,9 +269,9 @@ def main():
         ("Regulatory", "Import health certificate renewal pending; risk of shipment hold in {m}."),
         ("Phasing / timing", "Customer shifted delivery from {m} to the following month due to cold-store move."),
     ]
-    fc = [r for r in rows if r["period_type"] == "Forecast"]
+    fc = [r for r in plan if r["period_type"] == "Forecast"]
     random.shuffle(fc)
-    comments = []
+    comments, overrides = [], []
     for r in fc[:48]:
         cat, tpl = random.choice(templates)
         m = dt.date.fromisoformat(r["period"]).strftime("%b %Y")
@@ -193,7 +279,6 @@ def main():
                          "category": cat, "body": tpl.format(c=r["customer"], m=m),
                          "author": REGIONS[r["region"]]["planner"],
                          "status": "Resolved" if random.random() < 0.25 else "Open"})
-    overrides = []
     factors = {"Tender pending": 1.25, "New business": 1.4, "Lost business": 0.7, "Promotion / campaign": 1.3,
                "Customer confirmed": 1.05, "Supply constraint": 0.85, "Catch / quota": 0.8}
     for cm, r in zip(comments, fc[:48]):
@@ -202,7 +287,7 @@ def main():
                               "author": cm["author"], "note": cm["category"]})
     with open(os.path.join(ROOT, "data", "seed_comments.json"), "w", encoding="utf-8") as f:
         json.dump({"comments": comments, "overrides": overrides}, f, indent=1, ensure_ascii=False)
-    print(len(rows), "rows;", len(comments), "comments;", len(overrides), "overrides")
+    print(len(plan), "plan rows;", len(snaps), "snapshot rows;", len(comments), "comments;", len(overrides), "overrides")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 A Power BI-style S&OP demand-planning report for a seafood company selling fish products. Planners can **write back** forecast overrides and business comments (such as *Tender pending* or *Customer confirmed*) into a live Postgres database on Supabase.
 
+A second report, **Forecast Value Added** (`app/fva.html`), tracks how each step of the forecasting process changes accuracy and bias over time. You can measure it at any level of aggregation.
+
 ![Overview](docs/overview.png)
 ![Writeback](docs/writeback.png)
 
@@ -20,6 +22,8 @@ A Power BI-style S&OP demand-planning report for a seafood company selling fish 
 | **Comments & audit** | Open comments by category, a comment feed (open/resolved) and the full audit trail. Click any item to jump to its cell |
 | **Data model** | How the writeback architecture works, for the data team |
 
+The forecast bridge and the detail pane show the full forecasting chain: statistical → baseline → trials → open opportunities → local sales → consensus → writeback.
+
 Slicers: Region, Country, Channel, Species, Format, Product, Customer, Demand planner. You can switch every measure between **kg** and **EUR**.
 
 ### Mobile
@@ -30,6 +34,52 @@ Below 860px wide, the same app switches to a phone layout that scrolls like an a
 - A **fixed bottom tab bar** for Overview, Writeback, Comments and Model
 - Writeback becomes **cards**, one per product, customer and country. Each card has a swipeable strip of months; actuals are greyed, overrides highlighted and comments flagged. Tap a month to open a **full-screen sheet** where you can override, comment and see the history. Cards load 20 at a time ("Show more")
 - Wide tables and the growth matrix scroll sideways inside their cards. The page itself never scrolls sideways
+
+## Forecast Value Added (FVA) report
+
+`app/fva.html` is for the planning community and leadership. Open it from the **FVA** button in the demand plan, or the other way round.
+
+![FVA leadership](docs/fva-leadership.png)
+![FVA deep-dive](docs/fva-deep-dive.png)
+
+<img src="docs/fva-mobile.png" width="260" alt="FVA on mobile">
+
+**The forecasting process.** Different people update the forecast in sequence, and each version is stored:
+
+| # | Key figure | Owner | Step forecast measured |
+|---|---|---|---|
+| 1 | Statistical forecast | System model | statistical |
+| 2 | Baseline forecast | Demand planner | baseline |
+| 3 | Trials | Product / application team | baseline + trials |
+| 4 | Open opportunities | Key account / BD | baseline + trials + opportunities |
+| 5 | Local sales forecast | Local sales team | local sales |
+| 6 | Consensus demand | S&OP meeting | consensus |
+
+**Measures.**
+- Accuracy is 1 − WMAPE (Σ\|F−A\| ÷ ΣA).
+- **FVA** is the accuracy of a step minus the accuracy of the step before it, in percentage points.
+- **Forecast index** is ΣF ÷ ΣA × 100.
+- Bias is the index − 100.
+- Lag 1, 2 and 3 means the forecast was taken 1, 2 or 3 months before the target month.
+
+**Aggregate and disaggregate dynamically.**
+- Choose the level of analysis with a preset: Product · Customer · Country, Product · Country, Product · Region, Product, Species · Region, Species, Channel, Region or Total.
+- You can also toggle any combination of dimension chips.
+- Forecasts and actuals are summed to that level, and to month or quarter, *before* the errors are taken. Over- and under-forecasts therefore cancel out as you aggregate, and accuracy rises.
+- The slicers filter the population independently of the chosen level.
+
+| Page | What's on it |
+|---|---|
+| **Leadership summary** | KPI cards (consensus accuracy, total FVA, forecast index, most and least value-adding step, accuracy trend); a stair-step chart of accuracy by step with FVA labels; a "Who adds value?" table; trend over time for accuracy, index and bias, with a marker for the sales bias programme; an FVA heatmap by region, channel, species, planner and other dimensions |
+| **Planner deep-dive** | Accuracy by level of analysis (most detailed → total); accuracy by lag; an expandable drill-down tree with a hierarchy you choose (e.g. Region › Channel › Species › Product); the series where a chosen step added or destroyed the most value |
+| **Method** | Process steps, definitions and data sources |
+
+**The storyline in the sample data.**
+- Planners add value with the baseline, especially in EMEA.
+- Trials and opportunities are mostly neutral.
+- Local sales adds the most value but over-forecasts (index ~106), and in LATAM it destroys value.
+- After the sales bias programme in mid-2026, sales optimism drops.
+- The consensus forecast ends close to unbiased.
 
 ## Sample data (fictional)
 
@@ -42,19 +92,23 @@ Below 860px wide, the same app switches to a phone layout that scrolls like an a
 - **6 sales channels:** Retail, Foodservice, Wholesale, Food Processing, QSR (quick-service restaurants), E-commerce
 - **4 regions, 19 countries**, with region-level pricing, channel growth trends and seafood seasonality: smoked salmon peaks at Christmas, cod and bacalao at Christmas and Lent/Easter, herring at Midsummer and Christmas, shrimp in summer (offset in the southern hemisphere), and pollock comfort food in winter
 - **Writeback comment categories:** Tender pending, Customer confirmed, New business, Lost business, Price change, Promotion / campaign, Supply constraint, Catch / quota, Regulatory, Phasing / timing, Other
-- **Measures:** `actual_kg`, `stat_forecast_kg`, `consensus_kg`, `override_kg` (the writeback), `prior_year_kg`, `price_eur_per_kg`
+- **Measures:** `actual_kg`, `stat_forecast_kg`, `baseline_kg`, `trials_kg`, `opportunities_kg`, `local_sales_kg`, `consensus_kg`, `override_kg` (the writeback), `prior_year_kg`, `price_eur_per_kg`
+
+`data/forecast_snapshot.csv`: **5,976 rows** of forecast history for the FVA report (166 series × 12 closed months, Nov 2025–Oct 2026 × lags 1–3). Each row holds the actual and all six key figures as they were published in that cycle.
 
 All customer and product names are made up.
 
 ## Backend (Supabase)
 
-Schema: `supabase/migrations/001_seafood_schema.sql`
+Schema: `supabase/migrations/001_seafood_schema.sql` and `002_forecast_value_added.sql`
 
 ```
 demand_plan   – fact table (3,000 rows: product, species, format, channel, customer, country, month); final forecast = coalesce(override_kg, consensus_kg)
 plan_comment  – categorised comments per plan cell (Open / Resolved)
 plan_audit    – append-only log of every override, bulk change, comment and resolution
 v_demand_plan – reporting view with EUR measures, for Power BI / Excel / SQL users
+forecast_snapshot        – forecast history: one row per series × target month × lag, with actuals and all six key figures
+v_forecast_value_added   – long format (one row per step) with forecast, error and absolute error, ready for FVA in Power BI
 ```
 
 **Security model:** row-level security makes the tables **read-only** for the API. Every write goes through validated `SECURITY DEFINER` functions:
@@ -84,4 +138,4 @@ Connection settings are in `app/config.js`. The publishable key is safe to ship 
 
 ## Connect Power BI / Excel to the same data
 
-Use the Postgres connector with the Supabase connection string (Project settings → Database) and read `public.v_demand_plan`. Writebacks from this app appear on the next refresh.
+Use the Postgres connector with the Supabase connection string (Project settings → Database) and read `public.v_demand_plan` (plan) and `public.v_forecast_value_added` (FVA). Writebacks from this app appear on the next refresh.

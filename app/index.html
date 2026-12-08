@@ -29,6 +29,7 @@
     <button class="navbtn" data-page="writeback" title="Forecast writeback"><svg viewBox="0 0 24 24"><path d="M3 4h18v3H3zM3 9h18v3H3zM3 14h18v3H3zM3 19h12v2H3z"/></svg><span>Writeback</span></button>
     <button class="navbtn" data-page="comments" title="Comments &amp; audit"><svg viewBox="0 0 24 24"><path d="M4 4h16v11H8l-4 4z"/></svg><span>Comments</span></button>
     <button class="navbtn" data-page="model" title="Data model"><svg viewBox="0 0 24 24"><path d="M4 5h6v5H4zM14 5h6v5h-6zM9 15h6v5H9zM7 10v3h10v-3h-2v1H9v-1z"/></svg><span>Model</span></button>
+    <a class="navbtn ext" href="fva.html" title="Forecast value added analytics"><svg viewBox="0 0 24 24"><path d="M3 20h18v2H3zM5 11h3v7H5zM10.5 6h3v12h-3zM16 13h3v5h-3z"/></svg><span>FVA</span></a>
   </nav>
 
   <main class="canvas">
@@ -51,7 +52,7 @@
           <div class="chart" id="chTrend" style="height:300px"></div>
         </div>
         <div class="card">
-          <div class="card-h"><h3>Forecast bridge, next 12 months</h3><span class="sub">Statistical → consensus → planner writeback</span></div>
+          <div class="card-h"><h3>Forecast bridge, next 12 months</h3><span class="sub">Statistical → baseline → trials → opportunities → local sales → consensus → writeback</span></div>
           <div class="chart" id="chBridge" style="height:300px"></div>
         </div>
       </div>
@@ -154,6 +155,7 @@
       <button data-page="writeback"><svg viewBox="0 0 24 24"><path d="M3 4h18v3H3zM3 9h18v3H3zM3 14h18v3H3zM3 19h12v2H3z"/></svg><span class="full">Forecast writeback</span><span class="short">Writeback</span></button>
       <button data-page="comments"><svg viewBox="0 0 24 24"><path d="M4 4h16v11H8l-4 4z"/></svg><span class="full">Comments &amp; audit</span><span class="short">Comments</span></button>
       <button data-page="model"><svg viewBox="0 0 24 24"><path d="M4 5h6v5H4zM14 5h6v5h-6zM9 15h6v5H9zM7 10v3h10v-3h-2v1H9v-1z"/></svg><span class="full">Data model</span><span class="short">Model</span></button>
+      <a href="fva.html" class="tablink"><svg viewBox="0 0 24 24"><path d="M3 20h18v2H3zM5 11h3v7H5zM10.5 6h3v12h-3zM16 13h3v5h-3z"/></svg><span class="full">Forecast value added ↗</span><span class="short">FVA</span></a>
       <span class="spacer"></span>
       <div class="seg unit desk-only" id="unitSeg" title="Measure"><button data-v="kg" class="on">kg</button><button data-v="eur">EUR</button></div>
     </footer>

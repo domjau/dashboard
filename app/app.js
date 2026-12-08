@@ -317,7 +317,10 @@ function renderOverview() {
   }, true);
 
   // ---- Bridge (waterfall)
-  const steps = [["Statistical", stat, "total"], ["Market\nintel", cons - stat, "delta"], ["Planner\nwriteback", final - cons, "delta"], ["Final", final, "total"]];
+  const baseK = sum(fc, r => toUnit(r.baseline_kg, r)), tri = sum(fc, r => toUnit(r.trials_kg, r)), opp = sum(fc, r => toUnit(r.opportunities_kg, r));
+  const loc = sum(fc, r => toUnit(r.local_sales_kg, r));
+  const steps = [["Stat", stat, "total"], ["Planner\nbaseline", baseK - stat, "delta"], ["Trials", tri, "delta"], ["Oppor-\ntunities", opp, "delta"],
+    ["Local\nsales", loc - (baseK + tri + opp), "delta"], ["S&OP\nconsensus", cons - loc, "delta"], ["Write-\nback", final - cons, "delta"], ["Final", final, "total"]];
   let run = 0; const base = [], val = [];
   const lo = Math.min(stat, cons, final), hi = Math.max(stat, cons, final);
   const span = Math.max(hi - lo, hi * 0.01);
@@ -335,7 +338,7 @@ function renderOverview() {
     series: [
       { type: "bar", stack: "w", data: base, itemStyle: { color: "transparent" }, silent: true },
       { type: "bar", stack: "w", data: val.map((v, i) => ({ value: v, itemStyle: { color: steps[i][2] === "total" ? COLORS.bar : steps[i][1] >= 0 ? "#00b894" : "#ec4647", borderRadius: [3, 3, 0, 0] } })),
-        barWidth: "46%", label: { show: true, position: "top", color: "#191919", fontSize: 11, formatter: p => { const [, v, t] = steps[p.dataIndex]; return t === "delta" ? (v >= 0 ? "+" : "−") + fmtC(Math.abs(v)) : fmtC(v); } } },
+        barWidth: "46%", label: { show: true, position: "top", color: "#191919", fontSize: isMobile() ? 9 : 10, formatter: p => { const [, v, t] = steps[p.dataIndex]; return t === "delta" ? (v >= 0 ? "+" : "−") + fmtC(Math.abs(v)).replace(" kg", "") : fmtC(v).replace(" kg", ""); } } },
     ],
   }, true);
 
@@ -615,13 +618,23 @@ function openDrawer(id) {
     <div class="metrics">
       ${isFc ? M("Final forecast", fmtN(finalKg(r)) + " kg", r.override_kg != null) : M("Actual", fmtN(r.actual_kg) + " kg")}
       ${M("Value", "€" + fmtN((isFc ? finalKg(r) : r.actual_kg) * r.price_eur_per_kg))}
-      ${M("Statistical forecast", fmtN(r.stat_forecast_kg) + " kg")}
-      ${M("Consensus", fmtN(r.consensus_kg) + " kg")}
+      ${M("Consensus demand", fmtN(r.consensus_kg) + " kg")}
       ${M("Planner override", r.override_kg != null ? fmtN(r.override_kg) + " kg" : "–", r.override_kg != null)}
       ${M("Prior year", fmtN(r.prior_year_kg) + " kg")}
       ${M("Price", "€" + r.price_eur_per_kg.toFixed(2) + " / kg")}
       ${M(isFc ? "vs prior year" : "Forecast error", isFc ? pct(r.prior_year_kg ? finalKg(r) / r.prior_year_kg - 1 : null) : pct(r.actual_kg ? (r.consensus_kg - r.actual_kg) / r.actual_kg : null))}
     </div>
+    <h4>How the forecast was built</h4>
+    <table class="chain">
+      <tr><td>1. Statistical forecast <span class="muted">System</span></td><td>${fmtN(r.stat_forecast_kg)}</td></tr>
+      <tr><td>2. Baseline forecast <span class="muted">Demand planner</span></td><td>${fmtN(r.baseline_kg)}</td></tr>
+      <tr><td>3. + Trials <span class="muted">Product team</span></td><td>${r.trials_kg ? "+" + fmtN(r.trials_kg) : "–"}</td></tr>
+      <tr><td>4. + Open opportunities <span class="muted">Key account / BD</span></td><td>${r.opportunities_kg ? "+" + fmtN(r.opportunities_kg) : "–"}</td></tr>
+      <tr><td>5. Local sales forecast <span class="muted">Local sales</span></td><td>${fmtN(r.local_sales_kg)}</td></tr>
+      <tr><td>6. Consensus demand <span class="muted">S&amp;OP</span></td><td>${fmtN(r.consensus_kg)}</td></tr>
+      ${isFc && r.override_kg != null ? `<tr class="hl"><td>Planner writeback</td><td>${fmtN(r.override_kg)}</td></tr>` : ""}
+      ${!isFc ? `<tr class="act"><td>Actual</td><td>${fmtN(r.actual_kg)}</td></tr>` : ""}
+    </table>
     ${r.override_kg != null ? `<p class="sub">Last changed by <b>${esc(r.updated_by)}</b> ${when(r.updated_at)} · version ${r.version}</p>` : ""}
     ${isFc ? `<h4>Override forecast</h4>
       <div class="form-row"><label>New kg</label><input id="dOvr" type="text" inputmode="decimal" placeholder="${fmtN(finalKg(r))}"></div>
@@ -768,7 +781,7 @@ function bulkIds(list) {
 }
 function exportCsv() {
   const list = gridSeries();
-  const cols = ["product_code", "product_name", "species", "product_format", "channel", "region", "country", "customer", "period", "period_type", "actual_kg", "stat_forecast_kg", "consensus_kg", "override_kg", "final_forecast_kg", "price_eur_per_kg", "final_forecast_eur", "open_comments", "updated_by"];
+  const cols = ["product_code", "product_name", "species", "product_format", "channel", "region", "country", "customer", "period", "period_type", "actual_kg", "stat_forecast_kg", "baseline_kg", "trials_kg", "opportunities_kg", "local_sales_kg", "consensus_kg", "override_kg", "final_forecast_kg", "price_eur_per_kg", "final_forecast_eur", "open_comments", "updated_by"];
   const lines = [cols.join(",")];
   for (const s of list) for (const r of Object.values(s.cells)) {
     const o = { ...r, final_forecast_kg: r.period_type === "Forecast" ? finalKg(r) : "", final_forecast_eur: r.period_type === "Forecast" ? (finalKg(r) * r.price_eur_per_kg).toFixed(2) : "", open_comments: openCount(r.id) };

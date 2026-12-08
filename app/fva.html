@@ -56,17 +56,27 @@
       <div class="kpis" id="kpis"></div>
       <div class="grid g-3-2">
         <div class="card">
-          <div class="card-h"><h3>Forecast value added by step</h3><span class="sub" id="stairSub"></span></div>
+          <div class="card-h"><h3>Accuracy walk: does each step improve or worsen the forecast?</h3><span class="sub" id="stairSub"></span></div>
           <div class="chart" id="chStair" style="height:320px"></div>
         </div>
         <div class="card">
-          <div class="card-h"><h3>Who adds value?</h3><span class="sub">Change vs the previous step</span></div>
+          <div class="card-h"><h3>Who adds value?</h3><span class="sub">Change vs the previous step, and how many individual forecasts got better or worse</span></div>
           <div id="stepTable" class="table-wrap"></div>
+        </div>
+      </div>
+      <div class="grid g-3-2">
+        <div class="card">
+          <div class="card-h"><h3>When did each step help or hurt?</h3><span class="sub">FVA in pp vs the previous step, per time bucket. Blue = improved, red = worsened.</span></div>
+          <div id="stepTime" class="table-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>How often does each step help?</h3><span class="sub" id="hitSub"></span></div>
+          <div class="chart" id="chHit" style="height:300px"></div>
         </div>
       </div>
       <div class="card">
         <div class="card-h"><h3>How forecast quality develops over time</h3>
-          <div class="seg" id="metricSeg"><button data-v="acc" class="on">Accuracy</button><button data-v="idx">Forecast index</button><button data-v="bias">Bias</button></div>
+          <div class="seg" id="metricSeg"><button data-v="acc" class="on">Accuracy</button><button data-v="fva">Value added</button><button data-v="idx">Forecast index</button><button data-v="bias">Bias</button></div>
           <span class="sub" id="trendSub"></span></div>
         <div class="chart" id="chTrend" style="height:330px"></div>
       </div>
@@ -115,7 +125,8 @@
         <h4>Measures</h4>
         <table class="plain">
           <tr><td>Forecast accuracy</td><td>1 − WMAPE, where WMAPE = Σ |forecast − actual| ÷ Σ actual. Errors are taken after summing to the selected level and time bucket. Shown as 0% when the error exceeds the actual.</td></tr>
-          <tr><td>Forecast value added (FVA)</td><td>Accuracy of a step minus accuracy of the step before it, in percentage points (pp). Total FVA = consensus accuracy − statistical accuracy.</td></tr>
+          <tr><td>Forecast value added (FVA)</td><td>Accuracy of a step minus accuracy of the step before it, in percentage points (pp). Positive = the step improved the forecast, negative = it made it worse. Total FVA = consensus accuracy − statistical accuracy.</td></tr>
+          <tr><td>Forecasts improved / worsened</td><td>Share of individual forecasts (one per item at the selected level and time bucket) whose absolute error went down or up compared with the previous step. Changes under 0.5% of the actual count as unchanged. A step can improve most forecasts and still lose accuracy overall if the few it worsens are large, and vice versa.</td></tr>
           <tr><td>Forecast index</td><td>Σ forecast ÷ Σ actual × 100. 100 means no bias, above 100 means over-forecasting, below 100 means under-forecasting.</td></tr>
           <tr><td>Bias</td><td>Σ (forecast − actual) ÷ Σ actual, i.e. forecast index − 100 in %.</td></tr>
           <tr><td>Lag</td><td>How many months before the target month the forecast was published. Lag 1 = the forecast made in the previous month's cycle.</td></tr>

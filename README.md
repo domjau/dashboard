@@ -60,6 +60,7 @@ Below 860px wide, the same app switches to a phone layout that scrolls like an a
 - **FVA** is the accuracy of a step minus the accuracy of the step before it, in percentage points.
 - **Forecast index** is ΣF ÷ ΣA × 100.
 - Bias is the index − 100.
+- **Forecasts better / worse** is the share of individual forecasts at the selected level and time bucket whose absolute error went down or up compared with the previous step.
 - Lag 1, 2 and 3 means the forecast was taken 1, 2 or 3 months before the target month.
 
 **Aggregate and disaggregate dynamically.**
@@ -70,16 +71,21 @@ Below 860px wide, the same app switches to a phone layout that scrolls like an a
 
 | Page | What's on it |
 |---|---|
-| **Leadership summary** | KPI cards (consensus accuracy, total FVA, forecast index, most and least value-adding step, accuracy trend); a stair-step chart of accuracy by step with FVA labels; a "Who adds value?" table; trend over time for accuracy, index and bias, with a marker for the sales bias programme; an FVA heatmap by region, channel, species, planner and other dimensions |
+| **Leadership summary** | KPI cards (consensus accuracy, total FVA, forecast index, the step that added the most value and the step that destroyed the most, accuracy trend); an **accuracy walk** (waterfall) where each step moves accuracy up (blue) or down (red); a "Who adds value?" table showing the share of individual forecasts each step made better or worse; a **step × month heatmap** of when each step helped or hurt; a "How often does each step help?" better-vs-worse chart; trend over time for accuracy, value added, index and bias; an FVA heatmap by region, channel, species, planner and other dimensions |
 | **Planner deep-dive** | Accuracy by level of analysis (most detailed → total); accuracy by lag; an expandable drill-down tree with a hierarchy you choose (e.g. Region › Channel › Species › Product); the series where a chosen step added or destroyed the most value |
 | **Method** | Process steps, definitions and data sources |
 
-**The storyline in the sample data.**
-- Planners add value with the baseline, especially in EMEA.
-- Trials and opportunities are mostly neutral.
-- Local sales adds the most value but over-forecasts (index ~106), and in LATAM it destroys value.
-- After the sales bias programme in mid-2026, sales optimism drops.
-- The consensus forecast ends close to unbiased.
+**The storyline in the sample data.** Every step improves the forecast in some places and periods and worsens it in others:
+
+| Step | Adds value | Destroys value |
+|---|---|---|
+| Baseline | EMEA and APAC planners correct the model; longer lags | LATAM (and partly NA) planners chase last month's noise (−6 pp in LATAM) |
+| Trials | APAC and EMEA, where planned trials usually happen | LATAM and NA, where trial sizes are inflated and many trials don't happen |
+| Opportunities | APAC (calibrated CRM probabilities); NA and LATAM after the pipeline review in Jul 2026 | NA and LATAM before the review, when the full unweighted pipeline was loaded |
+| Local sales | EMEA and NA customer insight (+6.8 pp in EMEA) | LATAM and APAC optimism; at lag 3 and at aggregated levels, where bias dominates |
+| Consensus | Removes most of the sales optimism (+4.5 pp in LATAM) | Feb–Mar 2026, when a top-down push to close the budget gap made the forecast worse |
+
+At the most detailed level and lag 1, total FVA is +3.8 pp. At Region level, local sales optimism makes total FVA negative.
 
 ## Sample data (fictional)
 

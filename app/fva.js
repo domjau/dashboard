@@ -86,11 +86,16 @@ function measure(rows, keyFn) {
     for (let i = 0; i < NS; i++) a.F[i] += r.F[i];
   }
   let A = 0; const AE = new Float64Array(NS), SF = new Float64Array(NS);
+  const up = new Array(NS).fill(0), dn = new Array(NS).fill(0), gain = new Array(NS).fill(0), loss = new Array(NS).fill(0);
   for (const a of g.values()) {
     A += a.A;
-    for (let i = 0; i < NS; i++) { AE[i] += Math.abs(a.F[i] - a.A); SF[i] += a.F[i]; }
+    const tol = 0.005 * Math.max(a.A, a.F[0], 1);
+    for (let i = 0; i < NS; i++) {
+      const e = Math.abs(a.F[i] - a.A); AE[i] += e; SF[i] += a.F[i];
+      if (i) { const d = e - Math.abs(a.F[i - 1] - a.A); if (d < -tol) { up[i]++; gain[i] -= d; } else if (d > tol) { dn[i]++; loss[i] += d; } }
+    }
   }
-  const out = { A, n: g.size, acc: [], wmape: [], idx: [], bias: [], absErr: [...AE] };
+  const out = { A, n: g.size, acc: [], wmape: [], idx: [], bias: [], absErr: [...AE], up, dn, gain, loss };
   for (let i = 0; i < NS; i++) {
     const w = A ? AE[i] / A : null;
     out.wmape.push(w); out.acc.push(w == null ? null : Math.max(0, 1 - w));
@@ -239,32 +244,93 @@ function renderLeader() {
 
   // ---- stair-step
   $("#stairSub").textContent = `Lag ${S.lag} · error measured at ${grainName()} × ${S.bucket === "Q" ? "quarter" : "month"} · ${fmtKg(m.A)} actual`;
+  // waterfall: statistical accuracy, then each step moves it up (blue) or down (red), ending at consensus
+  const catsM = ["Stat", ...STEPS.slice(1).map(x => x.tiny), "Final"];
+  const label = (i) => (isMobile() ? catsM[i] : (i === 0 ? "Statistical" : i === NS ? "Final\nconsensus" : STEPS[i].short.replace(" ", "\n").replace("+\n", "+ ")));
+  const inv = [], upB = [], dnB = [], ends = [];
+  for (let i = 0; i <= NS; i++) {
+    if (i === 0 || i === NS) { const v = m.acc[i === 0 ? 0 : NS - 1]; ends.push({ value: v, itemStyle: { color: i === 0 ? "#605e5c" : "#191919", borderRadius: [3, 3, 0, 0] } }); inv.push("-"); upB.push("-"); dnB.push("-"); continue; }
+    const f = fva[i], lo2 = Math.min(m.acc[i], m.acc[i - 1]);
+    ends.push("-"); inv.push(lo2); upB.push(f >= 0 ? Math.max(f, 0.0004) : "-"); dnB.push(f < 0 ? Math.max(-f, 0.0004) : "-");
+  }
   const lo = Math.min(...m.acc.filter(v => v != null)), hi = Math.max(...m.acc.filter(v => v != null));
-  const yMin = Math.max(0, Math.floor((lo - Math.max(0.02, (hi - lo) * 1.5)) * 20) / 20);
+  const yMin = Math.max(0, Math.floor((lo - Math.max(0.01, (hi - lo) * 0.6)) * 50) / 50);
+  const yMax = Math.min(1, Math.ceil((hi + Math.max(0.006, (hi - lo) * 0.25)) * 100) / 100);
+  const stepLbl = { show: true, fontSize: 11, formatter: p => pp(fva[p.dataIndex]) };
   chart("chStair").setOption({
     animationDuration: 300,
-    grid: { left: 8, right: 8, top: 34, bottom: 4, containLabel: true },
+    grid: { left: 8, right: 8, top: 24, bottom: 4, containLabel: true },
     tooltip: { ...tip, trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(0,0,0,.03)" } },
-      formatter: ps => { const i = ps[0].dataIndex; return `<b>${STEPS[i].name}</b><br><span style="color:#605e5c">${STEPS[i].who}</span><br>Accuracy ${pctS(m.acc[i])}${i ? `<br>FVA ${pp(fva[i])}` : ""}<br>Forecast index ${m.idx[i].toFixed(0)}`; } },
-    xAxis: { type: "category", data: STEPS.map(s => isMobile() ? s.tiny : s.short.replace(" ", "\n").replace("+\n", "+ ")), ...axis, axisLabel: { ...axis.axisLabel, interval: 0 }, splitLine: { show: false } },
-    yAxis: { type: "value", min: yMin, max: Math.min(1, hi + (hi - yMin) * 0.25), ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (v * 100).toFixed(0) + "%" } },
-    series: [{ type: "bar", barWidth: "52%",
-      data: m.acc.map((v, i) => ({ value: v, itemStyle: { color: STEPS[i].color, borderRadius: [3, 3, 0, 0] } })),
-      label: { show: true, position: "top", fontSize: 11, color: "#191919", lineHeight: 15,
-        formatter: p => `{a|${pctS(p.value)}}` + (p.dataIndex ? `\n{${fva[p.dataIndex] >= 0 ? "g" : "r"}|${pp(fva[p.dataIndex])}}` : "\n{s|start}"),
-        rich: { a: { fontWeight: 600, color: "#191919", fontSize: 12 }, g: { color: "#006c10", fontSize: 11 }, r: { color: "#c43535", fontSize: 11 }, s: { color: "#8a8886", fontSize: 11 } } } }],
+      formatter: ps => { const i = ps[0].dataIndex;
+        if (i === 0) return `<b>Statistical forecast</b><br>Accuracy ${pctS(m.acc[0])}<br>Forecast index ${m.idx[0].toFixed(0)}`;
+        if (i === NS) return `<b>Consensus demand</b><br>Accuracy ${pctS(m.acc[NS - 1])}<br>Total FVA ${pp(total)}`;
+        return `<b>${STEPS[i].name}</b> <span style="color:#605e5c">· ${STEPS[i].who}</span><br>${fva[i] >= 0 ? "Improved" : "Worsened"} accuracy by <b style="color:${fva[i] >= 0 ? "#1b64be" : "#c43535"}">${pp(fva[i])}</b><br>${pctS(m.acc[i - 1])} → ${pctS(m.acc[i])}<br>Forecast index ${m.idx[i - 1].toFixed(0)} → ${m.idx[i].toFixed(0)}<br><span style="color:#605e5c">Better in ${pctS(m.up[i] / m.n, 0)} of forecasts, worse in ${pctS(m.dn[i] / m.n, 0)}</span>`; } },
+    xAxis: { type: "category", data: [...Array(NS + 1).keys()].map(label), ...axis, axisLabel: { ...axis.axisLabel, interval: 0 }, splitLine: { show: false } },
+    yAxis: { type: "value", min: yMin, max: yMax, ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (v * 100).toFixed(0) + "%" } },
+    series: [
+      { type: "bar", stack: "w", data: inv, itemStyle: { color: "transparent" }, emphasis: { disabled: true }, barWidth: "56%" },
+      { type: "bar", stack: "w", data: upB, itemStyle: { color: "#1b64be", borderRadius: 2 }, label: { ...stepLbl, position: "top", color: "#1b64be", fontWeight: 600 } },
+      { type: "bar", stack: "w", data: dnB, itemStyle: { color: "#c43535", borderRadius: 2 }, label: { ...stepLbl, position: "bottom", color: "#c43535", fontWeight: 600 } },
+      { type: "bar", stack: "w", data: ends, label: { show: true, position: "top", fontSize: 12, fontWeight: 600, color: "#191919", formatter: p => pctS(p.value) } },
+    ],
   }, true);
 
   // ---- step table
-  $("#stepTable").innerHTML = `<table class="t"><thead><tr><th>Step</th><th class="hide-m">Owner</th><th class="num">Accuracy</th><th class="num">FVA</th><th class="num">Index</th></tr></thead><tbody>
-    ${STEPS.map((s, i) => `<tr><td><i class="key" style="background:${s.color}"></i>${esc(s.short)}</td><td class="muted hide-m">${esc(s.who)}</td><td class="num">${pctS(m.acc[i])}</td>
-      <td class="num ${i ? cls(fva[i]) : ""}">${i ? (fva[i] >= 0 ? "▲ " : "▼ ") + pp(fva[i]) : "–"}</td><td class="num">${m.idx[i].toFixed(0)}</td></tr>`).join("")}
-    <tr class="total"><td colspan="3">Total value added (consensus vs statistical)</td><td class="num ${cls(total)}">${pp(total)}</td><td></td></tr></tbody></table>`;
+  $("#stepTable").innerHTML = `<table class="t"><thead><tr><th>Step · owner</th><th class="num">Accuracy</th><th class="num">FVA</th><th class="hl-col hide-m">Forecasts better / worse</th><th class="num">Index</th></tr></thead><tbody>
+    ${STEPS.map((s, i) => `<tr><td><i class="key" style="background:${s.color}"></i>${esc(s.short)}<div class="who">${esc(s.who)}</div></td><td class="num">${pctS(m.acc[i])}</td>
+      <td class="num ${i ? cls(fva[i]) : ""}">${i ? (fva[i] >= 0 ? "▲ " : "▼ ") + pp(fva[i]) : "–"}</td><td class="hide-m">${i ? hitBar(m, i) : '<span class="muted">starting point</span>'}</td><td class="num">${m.idx[i].toFixed(0)}</td></tr>`).join("")}
+    <tr class="total"><td colspan="2">Total value added</td><td class="num ${cls(total)}">${pp(total)}</td><td class="hide-m"></td><td></td></tr></tbody></table>`;
 
+  // ---- step x time
+  renderStepTime(tb);
+  renderHitChart(m);
   // ---- trend
   renderTrend(tb);
   // ---- heatmap
   renderHeatmap(rows);
+}
+function hitBar(m, i) {
+  const u = m.up[i] / m.n, d = m.dn[i] / m.n, z = 1 - u - d;
+  return `<div class="hit" title="Better: ${pctS(u, 0)} · Unchanged: ${pctS(z, 0)} · Worse: ${pctS(d, 0)}"><span class="hb up" style="width:${u * 100}%"></span><span class="hb same" style="width:${z * 100}%"></span><span class="hb dn" style="width:${d * 100}%"></span></div><div class="hit-l"><span class="up">${pctS(u, 0)}</span><span class="down">${pctS(d, 0)}</span></div>`;
+}
+// How often does each step help? share of forecast cells better / worse, and kg of error removed / added
+function renderHitChart(m) {
+  const idx = [...Array(NS - 1).keys()].map(i => i + 1).reverse();
+  const names = idx.map(i => (isMobile() ? STEPS[i].tiny : STEPS[i].short));
+  $("#hitSub").textContent = `${fmtN(m.n)} forecasts at ${grainName()} × ${S.bucket === "Q" ? "quarter" : "month"}. Unchanged forecasts left out.`;
+  chart("chHit").setOption({
+    animationDuration: 300,
+    grid: { left: 8, right: 36, top: 30, bottom: 4, containLabel: true },
+    legend: { ...legend, icon: "roundRect", itemHeight: 10, data: ["Worse", "Better"] },
+    tooltip: { ...tip, trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(0,0,0,.03)" } },
+      formatter: ps => { const i = idx[ps[0].dataIndex];
+        return `<b>${STEPS[i].name}</b><br><span style="color:#1b64be">Better: ${pctS(m.up[i] / m.n, 0)} of forecasts, −${fmtKg(m.gain[i])} error</span><br><span style="color:#c43535">Worse: ${pctS(m.dn[i] / m.n, 0)} of forecasts, +${fmtKg(m.loss[i])} error</span><br>Unchanged: ${pctS(1 - (m.up[i] + m.dn[i]) / m.n, 0)}<br>Net FVA <b>${pp(m.acc[i] - m.acc[i - 1])}</b>`; } },
+    xAxis: { type: "value", ...axis, axisLabel: { ...axis.axisLabel, formatter: v => Math.abs(v * 100).toFixed(0) + "%" } },
+    yAxis: { type: "category", data: names, ...axis, axisLine: { show: false } },
+    series: [
+      { name: "Worse", type: "bar", stack: "h", barWidth: "55%", data: idx.map(i => -m.dn[i] / m.n), itemStyle: { color: "#c43535", borderRadius: [2, 0, 0, 2] },
+        label: { show: true, position: "left", color: "#c43535", fontSize: 11, formatter: p => (p.value ? pctS(-p.value, 0) : "") } },
+      { name: "Better", type: "bar", stack: "h", data: idx.map(i => m.up[i] / m.n), itemStyle: { color: "#1b64be", borderRadius: [0, 2, 2, 0] },
+        label: { show: true, position: "right", color: "#1b64be", fontSize: 11, formatter: p => (p.value ? pctS(p.value, 0) : "") } },
+    ],
+  }, true);
+}
+// FVA of each step in each month/quarter: where and when did a step help or hurt?
+function renderStepTime(tb) {
+  const head = `<tr><th>Step</th>${tb.labels.map(l => `<th class="num">${esc(l)}</th>`).join("")}<th class="num" title="Number of time buckets in which the step improved accuracy">Helped</th></tr>`;
+  const n = tb.labels.length;
+  const row = (i) => {
+    let pos = 0, cnt = 0;
+    const cells = tb.labels.map((l, j) => { const a = tb.acc[i][j], b = tb.acc[i - 1][j]; if (a == null || b == null) return `<td class="num">–</td>`;
+      const f = a - b; cnt++; if (f > 0.0005) pos++; const c = divColor(f, 0.03);
+      return `<td class="num hm" style="background:${c.bg};color:${c.fg}" title="${esc(STEPS[i].name)} · ${esc(l)}: ${pp(f)} (${pctS(b)} → ${pctS(a)})">${(f >= 0 ? "+" : "−") + Math.abs(f * 100).toFixed(1)}</td>`; }).join("");
+    return `<tr><td><i class="key" style="background:${STEPS[i].color}"></i>${esc(isMobile() ? STEPS[i].tiny : STEPS[i].short)}</td>${cells}<td class="num">${pos}/${cnt}</td></tr>`;
+  };
+  const tot = tb.labels.map((l, j) => { const f = tb.acc[NS - 1][j] - tb.acc[0][j]; const c = divColor(f, 0.06);
+    return `<td class="num hm strong" style="background:${c.bg};color:${c.fg}">${(f >= 0 ? "+" : "−") + Math.abs(f * 100).toFixed(1)}</td>`; }).join("");
+  const totPos = tb.labels.filter((_, j) => tb.acc[NS - 1][j] - tb.acc[0][j] > 0.0005).length;
+  $("#stepTime").innerHTML = `<table class="t heat steptime"><thead>${head}</thead><tbody>${[...Array(NS - 1).keys()].map(i => row(i + 1)).join("")}
+    <tr class="total"><td>Total (consensus vs stat)</td>${tot}<td class="num">${totPos}/${n}</td></tr></tbody></table>`;
 }
 function trendData(rows) {
   const byB = new Map();
@@ -275,17 +341,17 @@ function trendData(rows) {
 }
 function renderTrend(tb) {
   const met = S.metric;
-  const data = tb[met];
-  const fmt = met === "acc" ? v => pctS(v) : met === "idx" ? v => v.toFixed(0) : v => signedPct(v);
-  $("#trendSub").textContent = met === "acc" ? "Higher is better" : met === "idx" ? "100 = no bias, above 100 = over-forecasting" : "0% = no bias";
+  const data = met === "fva" ? tb.acc.map((arr, i) => arr.map((v, j) => (i && v != null && tb.acc[i - 1][j] != null ? v - tb.acc[i - 1][j] : null))) : tb[met];
+  const fmt = met === "acc" ? v => pctS(v) : met === "idx" ? v => v.toFixed(0) : met === "fva" ? v => pp(v) : v => signedPct(v);
+  $("#trendSub").textContent = met === "acc" ? "Higher is better" : met === "idx" ? "100 = no bias, above 100 = over-forecasting" : met === "fva" ? "Above 0 = the step improved the forecast, below 0 = it made it worse" : "0% = no bias";
   const progIdx = tb.keys.findIndex(k => (S.bucket === "Q" ? false : k === BIAS_PROGRAM));
   chart("chTrend").setOption({
     animationDuration: 300,
     grid: { left: 8, right: isMobile() ? 12 : 118, top: isMobile() ? 64 : 40, bottom: 4, containLabel: true },
-    legend: { ...legend, data: STEPS.map(s => s.name) },
+    legend: { ...legend, data: STEPS.slice(met === "fva" ? 1 : 0).map(s => s.name) },
     tooltip: { ...tip, trigger: "axis", valueFormatter: v => (v == null ? "–" : fmt(v)) },
     xAxis: { type: "category", data: tb.labels, boundaryGap: false, ...axis, splitLine: { show: false } },
-    yAxis: { type: "value", scale: true, ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (met === "idx" ? v.toFixed(0) : (v * 100).toFixed(0) + "%") } },
+    yAxis: { type: "value", scale: true, ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (met === "idx" ? v.toFixed(0) : met === "fva" ? (v > 0 ? "+" : "") + (v * 100).toFixed(0) + " pp" : (v * 100).toFixed(0) + "%") } },
     series: STEPS.map((s, i) => ({
       name: s.name, type: "line", data: data[i], symbol: "circle", symbolSize: i === 0 || i === NS - 1 ? 7 : 5,
       lineStyle: { width: i === 0 || i === NS - 1 ? 2.5 : 1.5, color: s.color }, itemStyle: { color: s.color },
@@ -293,7 +359,7 @@ function renderTrend(tb) {
       ...(i === NS - 1 ? { markLine: { silent: true, symbol: "none", lineStyle: { color: "#8a8886", type: "solid", width: 1 },
         label: { color: "#605e5c", fontSize: 11, formatter: "{b}" },
         data: [
-          ...(met !== "acc" ? [{ name: met === "idx" ? "No bias (100)" : "No bias", yAxis: met === "idx" ? 100 : 0, label: { position: "insideEndTop" } }] : []),
+          ...(met !== "acc" ? [{ name: met === "idx" ? "No bias (100)" : met === "fva" ? "No value added" : "No bias", yAxis: met === "idx" ? 100 : 0, label: { position: "insideEndTop" } }] : []),
           ...(progIdx > 0 ? [{ name: "Sales bias programme", xAxis: tb.labels[progIdx], label: { position: "insideEndTop" } }] : []),
         ] } } : {}),
     })).map((s, i) => (i === NS - 1 || i === 0 ? { ...s, data: s.data.map((v, j) => (j === s.data.length - 1 && !isMobile() ? { value: v, label: { show: true, position: "right", formatter: p => `${STEPS[i].short} ${fmt(p.value)}`, color: "#191919", fontSize: 11 } } : v)) } : s)),

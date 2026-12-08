@@ -32,7 +32,9 @@ FC_MONTHS = [month(2026, m) for m in range(11, 23)]              # Nov 2026 .. O
 PLAN_MONTHS = ACT_MONTHS + FC_MONTHS
 CYCLE = dt.date(2026, 11, 1)                                     # current plan cycle
 LAGS = (1, 2, 3)
-BIAS_PROGRAM_START = dt.date(2026, 6, 1)                         # sales forecast-bias initiative
+BIAS_PROGRAM_START = dt.date(2026, 6, 1)                         # sales forecast-bias initiative (cycle)
+PIPELINE_REVIEW_START = dt.date(2026, 7, 1)                      # BD starts weighting the pipeline (cycle)
+TOPDOWN_PUSH = {dt.date(2026, 1, 1): 0.14, dt.date(2026, 2, 1): 0.11}  # S&OP pushes forecast to close budget gap (cycle)
 
 # ---- Products: code, name, species, format, list price EUR/kg, channels served
 PRODUCTS = [
@@ -71,9 +73,14 @@ REGIONS = {
 }
 REGION_PRICE = {"EMEA": 1.05, "North America": 1.08, "LATAM": 0.93, "APAC": 1.02}
 # Process behaviour per region: planner skill at cleansing the stat, sales customer insight, sales optimism
-PLANNER_SKILL = {"EMEA": 0.55, "North America": 0.40, "LATAM": 0.15, "APAC": 0.45}
-SALES_INSIGHT = {"EMEA": 0.35, "North America": 0.30, "LATAM": 0.20, "APAC": 0.15}
-SALES_OPTIMISM = {"EMEA": 0.04, "North America": 0.08, "LATAM": 0.15, "APAC": 0.09}
+# Each step can improve OR worsen the forecast, depending on region, lag and time:
+PLANNER_SKILL = {"EMEA": 0.55, "North America": 0.35, "LATAM": 0.10, "APAC": 0.45}   # pull stat toward true baseline
+PLANNER_CHASE = {"EMEA": 0.05, "North America": 0.30, "LATAM": 0.75, "APAC": 0.15}   # over-react to last month's noise
+TRIAL_REALISE = {"EMEA": 0.75, "North America": 0.55, "LATAM": 0.40, "APAC": 0.92}   # share of planned trials that happen
+TRIAL_INFLATE = {"EMEA": 1.10, "North America": 1.35, "LATAM": 1.50, "APAC": 1.00}   # trial size stated vs planned
+PIPELINE_WEIGHTED = {"EMEA": True, "North America": False, "LATAM": False, "APAC": True}  # before the pipeline review
+SALES_INSIGHT = {"EMEA": 0.40, "North America": 0.32, "LATAM": 0.10, "APAC": 0.06}
+SALES_OPTIMISM = {"EMEA": 0.03, "North America": 0.07, "LATAM": 0.18, "APAC": 0.12}
 
 CUSTOMERS = {
     "Retail":          ["NorthMart Supermarkets", "FreshWay Grocers", "Baltic Retail Group", "Coastline Foods Retail", "ValuePlus Discount"],
@@ -135,14 +142,17 @@ class Series:
         self.skill = min(0.9, max(0.0, PLANNER_SKILL[region] + random.uniform(-0.15, 0.15)))
         self.insight = max(0.0, SALES_INSIGHT[region] + random.uniform(-0.1, 0.1))
         self.optimism = SALES_OPTIMISM[region] + random.uniform(-0.03, 0.05)
+        self.chase = max(0.0, PLANNER_CHASE[region] + random.uniform(-0.1, 0.1))
         # demand drivers per month
         self.true, self.shock, self.trial_real, self.trial_plan, self.opp_real, self.opp_plan = {}, {}, {}, {}, {}, {}
-        has_trials = random.random() < 0.30
+        has_trials = random.random() < 0.40
         has_opps = random.random() < 0.40
         opp_start = random.choice(SIM_MONTHS[4:])
-        opp_value = self.base * random.uniform(0.10, 0.40)
-        opp_prob = random.uniform(0.3, 0.8)                 # probability stated in CRM
-        opp_won = random.random() < opp_prob * 0.7          # pipelines are optimistic
+        opp_value = self.base * random.uniform(0.15, 0.45)
+        opp_prob = random.uniform(0.35, 0.9)                # probability stated in CRM
+        calib = 1.0 if PIPELINE_WEIGHTED[region] else 0.6   # how honest the CRM probabilities are
+        opp_won = random.random() < opp_prob * calib
+        self.opp_value, self.opp_prob = opp_value, opp_prob
         for d in SIM_MONTHS:
             t = midx(d)
             trend = (1 + self.growth) ** (t / 12)
@@ -155,12 +165,13 @@ class Series:
             self.shock[d] = sh
             # trials: planned trial volumes, some do not happen, some volumes differ
             planned = has_trials and random.random() < 0.35
-            tv = self.base * random.uniform(0.04, 0.15) if planned else 0.0
+            tv = self.base * random.uniform(0.08, 0.25) if planned else 0.0
             self.trial_plan[d] = tv
-            self.trial_real[d] = tv * random.uniform(0.3, 1.2) if planned and random.random() < 0.7 else 0.0
+            happens = random.random() < TRIAL_REALISE[region]
+            self.trial_real[d] = tv * random.uniform(0.8, 1.1) if planned and happens else 0.0
             # opportunities: weighted pipeline from start month, realised only if won
             active = has_opps and d >= opp_start
-            self.opp_plan[d] = opp_value * opp_prob if active else 0.0
+            self.opp_plan[d] = 1.0 if active else 0.0   # scaled to value in key_figures
             self.opp_real[d] = opp_value * random.uniform(0.8, 1.1) if active and opp_won else 0.0
 
     def actual(self, d):
@@ -176,21 +187,25 @@ class Series:
         # 1) statistical: model error + bias + damped seasonality
         stat = (flat * (1 + (seas - 1) * (1 - self.season_damp))) * (1 + self.stat_bias + random.gauss(0, 0.12 * lf))
         # 2) baseline: planner pulls stat toward true baseline demand (skill), occasional fat-finger adjustment
+        cycle = month(target.year, target.month - lag)
+        last = month(cycle.year, cycle.month - 1)            # last closed month when the forecast was made
         base = stat + self.skill * (D - stat) + random.gauss(0, 0.025) * D
+        base += self.chase * self.shock.get(last, 0.0) * D   # chasing last month's noise destroys value
         if random.random() < 0.06:
             base *= random.choice([0.85, 1.15])
         # 3) trials (incremental): application team's plan, optimistic and noisier at long lags
-        trials = self.trial_plan[target] * random.uniform(0.8, 1.4) * (1 if lag <= 2 else random.uniform(0.6, 1.3))
+        trials = self.trial_plan[target] * TRIAL_INFLATE[self.region] * random.uniform(0.9, 1.1) * (1 if lag <= 2 else random.uniform(0.8, 1.3))
         # 4) open opportunities (incremental): weighted pipeline
-        opps = self.opp_plan[target] * random.uniform(0.9, 1.15)
+        weighted = PIPELINE_WEIGHTED[self.region] or cycle >= PIPELINE_REVIEW_START
+        opps = self.opp_plan[target] * self.opp_value * (self.opp_prob if weighted else 1.0) * random.uniform(0.9, 1.1)
         f4 = base + trials + opps
         # 5) local sales: customer insight on the shock, plus optimism (halved after the bias initiative)
-        cycle = month(target.year, target.month - lag)
         opt = self.optimism * (0.35 if cycle >= BIAS_PROGRAM_START else 1.0)
         local = f4 + self.insight * info * self.shock[target] * D + opt * f4 + random.gauss(0, 0.06 * lf) * f4
         # 6) consensus: S&OP removes most of the optimism and nudges toward realised trial/opportunity knowledge
         knowledge = 0.25 * info * ((self.trial_real[target] - trials) + (self.opp_real[target] - opps))
         cons = local - 0.7 * opt * f4 + knowledge + random.gauss(0, 0.012) * f4
+        cons *= 1 + TOPDOWN_PUSH.get(cycle, 0.0)            # top-down push to close the budget gap
         r = lambda v: round(max(0.0, v), 1)
         return {"stat_forecast_kg": r(stat), "baseline_kg": r(base), "trials_kg": r(trials), "opportunities_kg": r(opps),
                 "local_sales_kg": r(local), "consensus_kg": r(cons)}

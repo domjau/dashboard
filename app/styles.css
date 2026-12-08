@@ -450,3 +450,12 @@ table.chain td .muted { font-size: 11px; margin-left: 4px; }
 table.chain tr.hl td { background: var(--ovr-bg); }
 table.chain tr.act td { background: var(--act-bg); }
 @media (max-width: 859px) { .fva .hide-m { display: none; } }
+/* FVA: improved / worsened */
+.fva .hit { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #efefef; min-width: 120px; }
+.fva .hit .hb.up { background: #1b64be; } .fva .hit .hb.dn { background: #c43535; } .fva .hit .hb.same { background: #e3e3e3; }
+.fva .hit-l { display: flex; justify-content: space-between; font-size: 11px; margin-top: 2px; }
+.fva .hit-l .up { color: #1b64be; } .fva .hit-l .down { color: #c43535; }
+.fva th.hl-col { min-width: 140px; }
+.fva table.steptime td, .fva table.steptime th { padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+.fva td .who { font-size: 11px; color: #8a8886; margin-left: 16px; line-height: 1.2; }
+.fva th.hl-col { min-width: 110px; }

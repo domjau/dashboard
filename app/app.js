@@ -54,7 +54,8 @@ const CATEGORIES = ["Tender pending", "Customer confirmed", "New business", "Los
   "Promotion / campaign", "Supply constraint", "Catch / quota", "Regulatory", "Phasing / timing", "Other"];
 const CAT_CLASS = { "Tender pending": "t-tender", "Customer confirmed": "t-confirmed", "Lost business": "t-lost",
   "Regulatory": "t-reg", "Catch / quota": "t-reg", "New business": "t-new" };
-const COLORS = { actual: "#257de0", final: "#f47230", stat: "#8a8886", py: "#c2c2c2", bar: "#257de0", bar2: "#84b9f3" };
+echarts.registerTheme("brand", { textStyle: { fontFamily: getComputedStyle(document.body).getPropertyValue("--font") || "sans-serif" } });
+const COLORS = { actual: "#6f82e0", final: "#173630", stat: "#8c96a8", py: "#d5d9d6", bar: "#173630", bar2: "#bfe6c4" };
 
 // ------------------------------------------------------------------ Responsive
 const mq = window.matchMedia("(max-width: 860px)");
@@ -245,15 +246,15 @@ function crossFilter(dim, value) {
 // ------------------------------------------------------------------ Charts
 const charts = {};
 function chart(id) {
-  if (!charts[id]) charts[id] = echarts.init(document.getElementById(id), null, { renderer: "svg" });
+  if (!charts[id]) charts[id] = echarts.init(document.getElementById(id), "brand", { renderer: "svg" });
   return charts[id];
 }
 window.addEventListener("resize", () => Object.values(charts).forEach(c => c.resize()));
 const axisCommon = {
-  axisLine: { lineStyle: { color: "#c2c2c2" } }, axisTick: { show: false },
-  axisLabel: { color: "#605e5c", fontSize: 11 }, splitLine: { lineStyle: { color: "#ececec" } },
+  axisLine: { lineStyle: { color: "#c9cfcb" } }, axisTick: { show: false },
+  axisLabel: { color: "#4a5250", fontSize: 11 }, splitLine: { lineStyle: { color: "#eef1ee" } },
 };
-const tipBase = { backgroundColor: "#fff", borderColor: "#e1dfdd", textStyle: { color: "#191919", fontSize: 12 }, extraCssText: "box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:4px;" };
+const tipBase = { backgroundColor: "#fff", borderColor: "#e4e8e5", textStyle: { color: "#0b0b0b", fontSize: 12 }, extraCssText: "box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:4px;" };
 
 // ------------------------------------------------------------------ Overview
 function renderOverview() {
@@ -300,17 +301,17 @@ function renderOverview() {
   chart("chTrend").setOption({
     animationDuration: 300,
     grid: { left: 8, right: isMobile() ? 56 : 64, top: isMobile() ? 56 : 34, bottom: 4, containLabel: true },
-    legend: { top: 0, left: 0, itemGap: isMobile() ? 8 : 10, itemWidth: 16, itemHeight: 3, icon: "rect", textStyle: { color: "#605e5c", fontSize: 12 } },
-    tooltip: { ...tipBase, trigger: "axis", axisPointer: { type: "line", lineStyle: { color: "#8a8886" } },
+    legend: { top: 0, left: 0, itemGap: isMobile() ? 8 : 10, itemWidth: 16, itemHeight: 3, icon: "rect", textStyle: { color: "#4a5250", fontSize: 12 } },
+    tooltip: { ...tipBase, trigger: "axis", axisPointer: { type: "line", lineStyle: { color: "#7c8482" } },
       valueFormatter: v => (v == null ? "–" : fmtU(v)) },
     xAxis: { type: "category", data: labels, boundaryGap: false, ...axisCommon, splitLine: { show: false } },
     yAxis: { type: "value", scale: true, ...axisCommon, axisLine: { show: false }, axisLabel: { ...axisCommon.axisLabel, formatter: v => fmtC(v) } },
     series: [
       { name: "Actual", type: "line", data: actualS, lineStyle: { width: 2, color: COLORS.actual }, itemStyle: { color: COLORS.actual }, symbol: "circle", symbolSize: 7, showSymbol: true,
-        markArea: { silent: true, itemStyle: { color: "rgba(242,166,0,.07)" }, label: { color: "#8a8886", fontSize: 11, position: "insideTopLeft" },
+        markArea: { silent: true, itemStyle: { color: "rgba(191,230,196,.22)" }, label: { color: "#7c8482", fontSize: 11, position: "insideTopLeft" },
           data: [[{ name: "Forecast horizon →", xAxis: fcStart }, { xAxis: labels[labels.length - 1] }]] } },
       { name: "Final forecast", type: "line", lineStyle: { width: 2, color: COLORS.final }, itemStyle: { color: COLORS.final }, symbol: "circle", symbolSize: 7,
-        data: finalS.map((v, i) => i === finalS.length - 1 ? { value: v, label: { show: true, position: "right", formatter: p => fmtC(p.value), color: "#191919", fontSize: 11 } } : v) },
+        data: finalS.map((v, i) => i === finalS.length - 1 ? { value: v, label: { show: true, position: "right", formatter: p => fmtC(p.value), color: "#0b0b0b", fontSize: 11 } } : v) },
       { name: "Statistical forecast", type: "line", data: statS, lineStyle: { width: 1.5, type: [4, 3], color: COLORS.stat }, itemStyle: { color: COLORS.stat }, symbol: "none" },
       { name: "Prior year", type: "line", data: pyS, lineStyle: { width: 1.5, color: COLORS.py }, itemStyle: { color: COLORS.py }, symbol: "none" },
     ],
@@ -337,8 +338,8 @@ function renderOverview() {
     yAxis: { type: "value", ...axisCommon, axisLine: { show: false }, min: yMin, max: yMax, axisLabel: { ...axisCommon.axisLabel, formatter: v => fmtC(v) } },
     series: [
       { type: "bar", stack: "w", data: base, itemStyle: { color: "transparent" }, silent: true },
-      { type: "bar", stack: "w", data: val.map((v, i) => ({ value: v, itemStyle: { color: steps[i][2] === "total" ? COLORS.bar : steps[i][1] >= 0 ? "#00b894" : "#ec4647", borderRadius: [3, 3, 0, 0] } })),
-        barWidth: "46%", label: { show: true, position: "top", color: "#191919", fontSize: isMobile() ? 9 : 10, formatter: p => { const [, v, t] = steps[p.dataIndex]; return t === "delta" ? (v >= 0 ? "+" : "−") + fmtC(Math.abs(v)).replace(" kg", "") : fmtC(v).replace(" kg", ""); } } },
+      { type: "bar", stack: "w", data: val.map((v, i) => ({ value: v, itemStyle: { color: steps[i][2] === "total" ? COLORS.bar : steps[i][1] >= 0 ? "#3c8c6a" : "#d47969", borderRadius: [3, 3, 0, 0] } })),
+        barWidth: "46%", label: { show: true, position: "top", color: "#0b0b0b", fontSize: isMobile() ? 9 : 10, formatter: p => { const [, v, t] = steps[p.dataIndex]; return t === "delta" ? (v >= 0 ? "+" : "−") + fmtC(Math.abs(v)).replace(" kg", "") : fmtC(v).replace(" kg", ""); } } },
     ],
   }, true);
 
@@ -353,9 +354,9 @@ function renderOverview() {
     if (!rs.length) return null; const py = sum(rs, r => toUnit(r.prior_year_kg, r)); return py ? sum(rs, r => toUnit(finalKg(r), r)) / py - 1 : null; };
   const colorFor = v => { const t = Math.max(-1, Math.min(1, v / 0.15));
     const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
-    const mid = [239, 239, 239], pos = [27, 100, 190], neg = [196, 53, 53];
-    const c = t >= 0 ? mix(mid, pos, t) : mix(mid, neg, -t);
-    return { bg: `rgb(${c})`, fg: Math.abs(t) > 0.55 ? "#fff" : "#191919" }; };
+    const mid = [246, 247, 246], pos = [23, 54, 48], neg = [212, 121, 105];
+    const c = t >= 0 ? (t < 0.5 ? mix(mid, [191, 230, 196], t * 2) : mix([191, 230, 196], pos, (t - 0.5) * 2)) : (t > -0.5 ? mix(mid, [246, 214, 207], -t * 2) : mix([246, 214, 207], neg, (-t - 0.5) * 2));
+    return { bg: `rgb(${c})`, fg: t > 0.5 ? "#fff" : "#0b0b0b" }; };
   $("#matrix").innerHTML = `<table class="matrix"><thead><tr><th></th>${inds.map(i => `<th>${esc(i)}</th>`).join("")}</tr></thead><tbody>
     ${regs.map(rg => `<tr><th>${esc(rg)}</th>${inds.map(ind => { const v = cell(rg, ind); if (v == null) return `<td class="na">·</td>`;
       const c = colorFor(v); return `<td style="background:${c.bg};color:${c.fg}" title="${esc(rg)} · ${esc(ind)}: ${pct(v)} vs PY">${(v * 100).toFixed(0)}%</td>`; }).join("")}</tr>`).join("")}
@@ -390,12 +391,12 @@ function barBy(id, dim, fc) {
   c.setOption({
     animationDuration: 300,
     grid: { left: 8, right: 54, top: 4, bottom: 4, containLabel: true },
-    tooltip: { ...tipBase, trigger: "item", confine: true, formatter: p => `<b>${esc(p.name)}</b><br>${fmtU(p.value)}<br><span style="color:#8a8886">Click to ${sel.has(p.name) && sel.size === 1 ? "clear filter" : "filter"}</span>` },
+    tooltip: { ...tipBase, trigger: "item", confine: true, formatter: p => `<b>${esc(p.name)}</b><br>${fmtU(p.value)}<br><span style="color:#7c8482">Click to ${sel.has(p.name) && sel.size === 1 ? "clear filter" : "filter"}</span>` },
     xAxis: { type: "value", show: false },
     yAxis: { type: "category", data: data.map(d => d[0]), ...axisCommon, axisLine: { show: false }, splitLine: { show: false } },
     series: [{ type: "bar", barWidth: "62%", cursor: "pointer",
-      data: data.map(([k, v]) => ({ value: v, itemStyle: { color: !sel.size || sel.has(k) ? COLORS.bar : "#cce3fd", borderRadius: [0, 3, 3, 0] } })),
-      label: { show: true, position: "right", color: "#191919", fontSize: 11, formatter: p => fmtC(p.value) } }],
+      data: data.map(([k, v]) => ({ value: v, itemStyle: { color: !sel.size || sel.has(k) ? COLORS.bar : "#dcefdf", borderRadius: [0, 3, 3, 0] } })),
+      label: { show: true, position: "right", color: "#0b0b0b", fontSize: 11, formatter: p => fmtC(p.value) } }],
   }, true);
   c.off("click");
   c.on("click", p => crossFilter(dim, p.name));
@@ -729,8 +730,8 @@ function renderComments() {
     xAxis: { type: "value", show: false },
     yAxis: { type: "category", data: counts.map(x => x[0]), ...axisCommon, axisLine: { show: false } },
     series: [{ type: "bar", barWidth: "60%", cursor: "pointer",
-      data: counts.map(([k, v]) => ({ value: v, itemStyle: { color: !S.feedCategory || S.feedCategory === k ? "#6a4ce2" : "#d6cff8", borderRadius: [0, 3, 3, 0] } })),
-      label: { show: true, position: "right", color: "#191919", fontSize: 11 } }],
+      data: counts.map(([k, v]) => ({ value: v, itemStyle: { color: !S.feedCategory || S.feedCategory === k ? "#7d8fe8" : "#e4e8ff", borderRadius: [0, 3, 3, 0] } })),
+      label: { show: true, position: "right", color: "#0b0b0b", fontSize: 11 } }],
   }, true);
   c.off("click"); c.on("click", p => { S.feedCategory = S.feedCategory === p.name ? null : p.name; renderComments(); });
   let list = inScope.filter(x => S.feedStatus === "All" || x.status === S.feedStatus);

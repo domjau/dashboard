@@ -4,15 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forecast Value Added</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='8' width='3' height='7' rx='1' fill='%23f2a600'/%3E%3Crect x='6' y='4' width='3' height='11' rx='1' fill='%23f2a600'/%3E%3Crect x='11' y='1' width='3' height='14' rx='1' fill='%23f2a600'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='8' width='3' height='7' rx='1' fill='%23173630'/%3E%3Crect x='6' y='4' width='3' height='11' rx='1' fill='%23173630'/%3E%3Crect x='11' y='1' width='3' height='14' rx='1' fill='%23173630'/%3E%3C/svg%3E">
 </head>
 <body class="fva">
 <header class="appbar">
   <div class="brand">
     <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><rect x="1" y="8" width="3" height="7" rx="1"/><rect x="6" y="4" width="3" height="11" rx="1"/><rect x="11" y="1" width="3" height="14" rx="1"/></svg>
-    <span class="brand-name"><span class="lbl-long">Seafood </span>Forecast Value Added</span>
-    <span class="crumb">Workspace › S&amp;OP › <b>Forecast performance – closed months Nov 2025 to Oct 2026</b></span>
+    <span class="brand-name">Forecast value added</span>
+    <span class="crumb">S&amp;OP · closed months Nov 2025 – Oct 2026</span>
   </div>
   <div class="appbar-right">
     <span id="syncStatus" class="sync" title="Connection to Supabase"><i class="dot"></i><span>Connecting…</span></span>
@@ -38,17 +41,19 @@
     <section class="slicers" id="slicers" aria-label="Filters"></section>
 
     <section class="ctrlbar" aria-label="Analysis settings">
+      <div class="ctrl desk-only"><label>&nbsp;</label><button class="btn pill" id="filterBtn"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="currentColor"/></svg> Filters <span id="filterCount2" class="count"></span></button></div>
       <div class="ctrl desk-only"><label>Forecast lag</label>
         <div class="seg lagseg"><button data-v="1" class="on">Lag 1</button><button data-v="2">Lag 2</button><button data-v="3">Lag 3</button></div></div>
       <div class="ctrl"><label>Months</label>
         <div class="range"><select id="fromM" aria-label="From month"></select><span>to</span><select id="toM" aria-label="To month"></select></div></div>
       <div class="ctrl"><label>Time bucket</label>
         <div class="seg" id="bucketSeg"><button data-v="M" class="on">Month</button><button data-v="Q">Quarter</button></div></div>
-      <div class="ctrl grow"><label>Measure error at level <span class="hint-i" title="Forecasts and actuals are summed to this level before errors are calculated. Over- and under-forecasts cancel out at higher levels, so accuracy rises as you aggregate.">?</span></label>
+      <div class="ctrl grow"><label>Measure accuracy at <span class="hint-i" title="Forecasts and actuals are summed to this level before errors are calculated. Over- and under-forecasts cancel out at higher levels, so accuracy rises as you aggregate.">?</span></label>
         <div class="levelbox">
           <select id="levelPreset" aria-label="Level preset"></select>
           <div class="chips" id="grainChips"></div>
         </div></div>
+      <div class="ctrl tipline desk-only">Click any row, bar or month to cross-filter</div>
     </section>
     <div class="focusbar" id="focusbar" hidden aria-live="polite"></div>
 
@@ -57,26 +62,20 @@
       <div class="kpis" id="kpis"></div>
       <div class="grid g-3-2">
         <div class="card">
-          <div class="card-h"><h3>Accuracy walk: does each step improve or worsen the forecast?</h3><span class="sub" id="stairSub"></span><span class="sub tip-click">Click a step to focus on it</span></div>
+          <div class="card-h"><h3>Accuracy walk</h3><span class="sub" id="stairSub"></span></div>
           <div class="chart" id="chStair" style="height:320px"></div>
         </div>
         <div class="card">
-          <div class="card-h"><h3>Who adds value?</h3><span class="sub">Change vs the previous step, and how many individual forecasts got better or worse. Click a row to focus.</span></div>
+          <div class="card-h"><h3>Who adds value?</h3><span class="sub">Share of forecasts each step made better or worse</span></div>
           <div id="stepTable" class="table-wrap"></div>
         </div>
       </div>
-      <div class="grid g-3-2">
-        <div class="card">
-          <div class="card-h"><h3>When did each step help or hurt?</h3><span class="sub">FVA in pp vs the previous step, per time bucket. Blue = improved, red = worsened. Click a month, step or cell to cross-filter.</span></div>
-          <div id="stepTime" class="table-wrap"></div>
-        </div>
-        <div class="card">
-          <div class="card-h"><h3>How often does each step help?</h3><span class="sub" id="hitSub"></span></div>
-          <div class="chart" id="chHit" style="height:300px"></div>
-        </div>
+      <div class="card">
+        <div class="card-h"><h3>When did each step help or hurt?</h3><span class="sub">Change in accuracy vs the previous step, pp</span></div>
+        <div id="stepTime" class="table-wrap"></div>
       </div>
       <div class="card">
-        <div class="card-h"><h3>How forecast quality develops over time</h3>
+        <div class="card-h"><h3>Forecast quality over time</h3>
           <div class="seg" id="metricSeg"><button data-v="acc" class="on">Accuracy</button><button data-v="fva">Value added</button><button data-v="idx">Forecast index</button><button data-v="bias">Bias</button></div>
           <span class="sub" id="trendSub"></span></div>
         <div class="chart" id="chTrend" style="height:330px"></div>
@@ -84,7 +83,7 @@
       <div class="card">
         <div class="card-h"><h3>Value added by</h3>
           <select id="hmDim" class="inline-select" aria-label="Breakdown"></select>
-          <span class="sub">FVA in percentage points vs the previous step. Blue adds accuracy, red destroys it. Click a row to filter the other visuals.</span></div>
+          <span class="sub">Change in accuracy vs the previous step, pp</span></div>
         <div id="heatmap" class="table-wrap"></div>
       </div>
     </section>
@@ -93,27 +92,27 @@
     <section class="page" id="page-deep">
       <div class="grid g-2">
         <div class="card">
-          <div class="card-h"><h3>Accuracy depends on the level of analysis</h3><span class="sub">The same forecasts, measured from the most detailed level to the total. Click a level to measure there.</span></div>
+          <div class="card-h"><h3>Accuracy by level of analysis</h3><span class="sub">Same forecasts, most detailed level → total</span></div>
           <div class="chart" id="chLevels" style="height:320px"></div>
         </div>
         <div class="card">
-          <div class="card-h"><h3>Accuracy by lag</h3><span class="sub">The further ahead the forecast, the more each step matters. Click a bar to switch lag.</span></div>
+          <div class="card-h"><h3>Accuracy by lag</h3><span class="sub">Months between forecast and actual</span></div>
           <div class="chart" id="chLags" style="height:320px"></div>
         </div>
       </div>
       <div class="card">
         <div class="card-h"><h3>Drill-down</h3>
           <div class="hier" id="hier"></div>
-          <span class="sub">Click a row to cross-filter the charts; ▸ breaks it down. Each row is measured at the selected level, or finer if the row itself is more detailed.</span></div>
+          <span class="sub">▸ to break down</span></div>
         <div id="drill" class="table-wrap tall"></div>
       </div>
       <div class="card">
         <div class="card-h"><h3>Where does a step add or destroy value?</h3>
           <select id="vdStep" class="inline-select" aria-label="Step"></select>
-          <span class="sub">Product · Customer · Country series ranked by the change in absolute error (kg) this step causes</span></div>
+          </div>
         <div class="grid g-2 flush">
-          <div><h4 class="mini good">▲ Largest value added</h4><div id="vdAdd" class="table-wrap"></div></div>
-          <div><h4 class="mini bad">▼ Largest value destroyed</h4><div id="vdDestroy" class="table-wrap"></div></div>
+          <div><h4 class="mini good">Largest gains</h4><div id="vdAdd" class="table-wrap"></div></div>
+          <div><h4 class="mini bad">Largest losses</h4><div id="vdDestroy" class="table-wrap"></div></div>
         </div>
       </div>
     </section>

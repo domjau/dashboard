@@ -9,12 +9,12 @@ const isMobile = () => mq.matches;
 
 // ------------------------------------------------------------------ Model
 const STEPS = [
-  { name: "Statistical forecast", short: "Statistical", tiny: "Stat", who: "System model", color: "#257de0" },
-  { name: "Baseline forecast", short: "Baseline", tiny: "Base", who: "Demand planner", color: "#f47230" },
-  { name: "+ Trials", short: "+ Trials", tiny: "+Trials", who: "Product / application team", color: "#00b894" },
-  { name: "+ Open opportunities", short: "+ Opportunities", tiny: "+Opps", who: "Key account / BD", color: "#f2a600" },
-  { name: "Local sales forecast", short: "Local sales", tiny: "Sales", who: "Local sales team", color: "#ee7fac" },
-  { name: "Consensus demand", short: "Consensus", tiny: "Cons.", who: "S&OP meeting", color: "#008a17" },
+  { name: "Statistical forecast", short: "Statistical", tiny: "Stat", who: "System model", color: "#8c96a8" },
+  { name: "Baseline forecast", short: "Baseline", tiny: "Base", who: "Demand planner", color: "#7a600f" },
+  { name: "+ Trials", short: "+ Trials", tiny: "+Trials", who: "Product / application team", color: "#a1b2ff" },
+  { name: "+ Open opportunities", short: "+ Opportunities", tiny: "+Opps", who: "Key account / BD", color: "#e0bf3a" },
+  { name: "Local sales forecast", short: "Local sales", tiny: "Sales", who: "Local sales team", color: "#d47969" },
+  { name: "Consensus demand", short: "Consensus", tiny: "Cons.", who: "S&OP meeting", color: "#173630" },
 ];
 const NS = STEPS.length;
 const DIMS = [
@@ -183,7 +183,7 @@ async function load() {
 let openSlicer = null;
 function renderSlicers() {
   const active = DIMS.reduce((a, [k]) => a + (S.filters[k].size ? 1 : 0), 0);
-  $("#filterCount").textContent = active || "";
+  $("#filterCount").textContent = active || ""; const fc2 = $("#filterCount2"); if (fc2) fc2.textContent = active || "";
   $("#slicers").innerHTML = `<div class="sheet-h"><span class="grab"></span><b>Filters</b><button class="btn primary" id="filtersDone">Done</button></div>` +
     DIMS.map(([k, l]) => { const f = S.filters[k]; const t = f.size === 0 ? "All" : f.size === 1 ? [...f][0] : `${f.size} selected`;
       return `<div class="slicer" data-dim="${k}"><label>${l}</label><button class="slicer-btn ${f.size ? "active" : ""}" title="${esc(t)}">${esc(t)}</button></div>`; }).join("") +
@@ -213,12 +213,12 @@ function toggleSlicer(dim) {
     onChange();
   }));
 }
-function closeSheet() { $$(".slicer-pop").forEach(p => p.remove()); openSlicer = null; $("#slicers").classList.remove("open"); $("#sheetBackdrop").classList.remove("open"); renderSlicers(); }
+function closeSheet() { const fb = $("#filterBtn"); if (fb) fb.classList.remove("on"); $$(".slicer-pop").forEach(p => p.remove()); openSlicer = null; $("#slicers").classList.remove("open"); $("#sheetBackdrop").classList.remove("open"); renderSlicers(); }
 document.addEventListener("click", () => { if (openSlicer) { $$(".slicer-pop").forEach(p => p.remove()); openSlicer = null; renderSlicers(); } });
 function onChange(keepPop) {
   if (!keepPop) { $$(".slicer-pop").forEach(p => p.remove()); openSlicer = null; renderSlicers(); }
   else {
-    $("#filterCount").textContent = DIMS.reduce((a, [k]) => a + (S.filters[k].size ? 1 : 0), 0) || "";
+    const n = DIMS.reduce((a, [k]) => a + (S.filters[k].size ? 1 : 0), 0) || ""; $("#filterCount").textContent = n; const fc2 = $("#filterCount2"); if (fc2) fc2.textContent = n;
     DIMS.forEach(([k]) => { const b = $(`.slicer[data-dim="${k}"] .slicer-btn`); const f = S.filters[k]; b.textContent = f.size === 0 ? "All" : f.size === 1 ? [...f][0] : `${f.size} selected`; b.classList.toggle("active", f.size > 0); });
   }
   render();
@@ -239,7 +239,8 @@ function renderControls() {
 }
 function syncGrainUI() {
   const idx = LEVELS.findIndex(l => l.dims.length === S.grain.length && l.dims.every(d => S.grain.includes(d)));
-  $("#levelPreset").value = idx >= 0 ? idx : "custom";
+  $("#levelPreset").value = idx >= 0 && !S.customLevel ? idx : "custom";
+  $(".levelbox").classList.toggle("custom", idx < 0 || !!S.customLevel);
   $("#grainChips").innerHTML = GRAIN_DIMS.map(([k, l]) => `<button class="chip ${S.grain.includes(k) ? "on" : ""}" data-k="${k}" aria-pressed="${S.grain.includes(k)}">${l}</button>`).join("");
   $$("#grainChips .chip").forEach(c => c.addEventListener("click", () => {
     const k = c.dataset.k; S.grain = S.grain.includes(k) ? S.grain.filter(x => x !== k) : [...S.grain, k];
@@ -258,11 +259,12 @@ function renderHier() {
 
 // ------------------------------------------------------------------ Charts
 const charts = {};
-const chart = id => (charts[id] ||= echarts.init(document.getElementById(id), null, { renderer: "svg" }));
+echarts.registerTheme("brand", { textStyle: { fontFamily: getComputedStyle(document.body).getPropertyValue("--font") || "sans-serif" } });
+const chart = id => (charts[id] ||= echarts.init(document.getElementById(id), "brand", { renderer: "svg" }));
 window.addEventListener("resize", () => Object.values(charts).forEach(c => c.resize()));
-const axis = { axisLine: { lineStyle: { color: "#c2c2c2" } }, axisTick: { show: false }, axisLabel: { color: "#605e5c", fontSize: 11 }, splitLine: { lineStyle: { color: "#ececec" } } };
-const tip = { backgroundColor: "#fff", borderColor: "#e1dfdd", textStyle: { color: "#191919", fontSize: 12 }, extraCssText: "box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:4px;", confine: true };
-const legend = { top: 0, left: 0, itemWidth: 14, itemHeight: 3, icon: "rect", itemGap: 10, textStyle: { color: "#605e5c", fontSize: 12 } };
+const axis = { axisLine: { lineStyle: { color: "#c9cfcb" } }, axisTick: { show: false }, axisLabel: { color: "#4a5250", fontSize: 11 }, splitLine: { lineStyle: { color: "#eef1ee" } } };
+const tip = { backgroundColor: "#fff", borderColor: "#e4e8e5", textStyle: { color: "#0b0b0b", fontSize: 12 }, extraCssText: "box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:4px;", confine: true };
+const legend = { top: 0, left: 0, itemWidth: 14, itemHeight: 3, icon: "rect", itemGap: 10, textStyle: { color: "#4a5250", fontSize: 12 } };
 
 // ------------------------------------------------------------------ Leadership
 function renderLeader() {
@@ -280,13 +282,12 @@ function renderLeader() {
   const consAcc = tb.acc[NS - 1];
   const delta = k ? avg(consAcc, consAcc.length - k, consAcc.length) - avg(consAcc, 0, k) : null;
   const cls = v => (v == null ? "" : v >= 0 ? "up" : "down");
+  const filtered = S.focus.conds.length || S.focus.period;
   $("#kpis").innerHTML = `
-    <div class="kpi"><div class="lbl">Consensus accuracy</div><div class="val">${pctS(m.acc[NS - 1])}</div><div class="foot">Lag ${S.lag} · at ${esc(grainName())}${hasFocus() && (S.focus.conds.length || S.focus.period) ? ' · <b class="focus-tag">cross-filtered</b>' : ""}</div></div>
-    <div class="kpi"><div class="lbl">Total forecast value added</div><div class="val ${cls(total)}">${pp(total)}</div><div class="foot">vs statistical (${pctS(m.acc[0])})</div></div>
-    <div class="kpi"><div class="lbl">Consensus forecast index</div><div class="val">${m.idx[NS - 1] == null ? "–" : m.idx[NS - 1].toFixed(0)}</div><div class="foot">${m.idx[NS - 1] > 100 ? "Over" : "Under"}-forecasting by ${pctS(Math.abs(m.bias[NS - 1]))}</div></div>
-    <div class="kpi"><div class="lbl">Most value added</div><div class="val sm">${esc(STEPS[best].short)}</div><div class="foot"><span class="${cls(fva[best])}">${pp(fva[best])}</span> · ${esc(STEPS[best].who)}</div></div>
-    <div class="kpi"><div class="lbl">${fva[worst] < 0 ? "Most value destroyed" : "Least value added"}</div><div class="val sm">${esc(STEPS[worst].short)}</div><div class="foot"><span class="${cls(fva[worst])}">${pp(fva[worst])}</span> · ${esc(STEPS[worst].who)}</div></div>
-    <div class="kpi"><div class="lbl">Accuracy trend</div><div class="val ${cls(delta)}">${pp(delta)}</div><div class="foot">Consensus, last ${k} vs first ${k} ${S.bucket === "Q" ? "quarters" : "months"}</div></div>`;
+    <div class="kpi hero"><div class="lbl">Consensus accuracy</div><div class="val">${pctS(m.acc[NS - 1])}</div><div class="foot">Lag ${S.lag} · ${esc(grainName())}${filtered ? ' · <b class="focus-tag">cross-filtered</b>' : ""}</div></div>
+    <div class="kpi"><div class="lbl">Value added vs statistical</div><div class="val ${cls(total)}">${pp(total)}</div><div class="foot">Statistical forecast ${pctS(m.acc[0])}</div></div>
+    <div class="kpi"><div class="lbl">Forecast index</div><div class="val">${m.idx[NS - 1] == null ? "–" : m.idx[NS - 1].toFixed(0)}</div><div class="foot">${m.idx[NS - 1] > 100 ? "Over" : "Under"}-forecasting by ${pctS(Math.abs(m.bias[NS - 1]))}</div></div>
+    <div class="kpi"><div class="lbl">Biggest gain · biggest loss</div><div class="val sm"><span class="${cls(fva[best])}">${esc(STEPS[best].short)} ${pp(fva[best])}</span></div><div class="foot">${fva[worst] < 0 ? `<span class="down">${esc(STEPS[worst].short)} ${pp(fva[worst])}</span>` : "No step lost accuracy"}</div></div>`;
 
   // ---- stair-step
   $("#stairSub").textContent = `Lag ${S.lag} · error measured at ${grainName()} × ${S.bucket === "Q" ? "quarter" : "month"} · ${fmtKg(m.A)} actual`;
@@ -295,7 +296,7 @@ function renderLeader() {
   const label = (i) => (isMobile() ? catsM[i] : (i === 0 ? "Statistical" : i === NS ? "Final\nconsensus" : STEPS[i].short.replace(" ", "\n").replace("+\n", "+ ")));
   const inv = [], upB = [], dnB = [], ends = [];
   for (let i = 0; i <= NS; i++) {
-    if (i === 0 || i === NS) { const v = m.acc[i === 0 ? 0 : NS - 1]; ends.push({ value: v, itemStyle: { color: i === 0 ? "#605e5c" : "#191919", borderRadius: [3, 3, 0, 0] } }); inv.push("-"); upB.push("-"); dnB.push("-"); continue; }
+    if (i === 0 || i === NS) { const v = m.acc[i === 0 ? 0 : NS - 1]; ends.push({ value: v, itemStyle: { color: i === 0 ? "#8c96a8" : "#173630", borderRadius: [3, 3, 0, 0] } }); inv.push("-"); upB.push("-"); dnB.push("-"); continue; }
     const f = fva[i], lo2 = Math.min(m.acc[i], m.acc[i - 1]);
     ends.push("-"); inv.push(lo2); upB.push(f >= 0 ? Math.max(f, 0.0004) : "-"); dnB.push(f < 0 ? Math.max(-f, 0.0004) : "-");
   }
@@ -310,14 +311,14 @@ function renderLeader() {
       formatter: ps => { const i = ps[0].dataIndex;
         if (i === 0) return `<b>Statistical forecast</b><br>Accuracy ${pctS(m.acc[0])}<br>Forecast index ${m.idx[0].toFixed(0)}`;
         if (i === NS) return `<b>Consensus demand</b><br>Accuracy ${pctS(m.acc[NS - 1])}<br>Total FVA ${pp(total)}`;
-        return `<b>${STEPS[i].name}</b> <span style="color:#605e5c">· ${STEPS[i].who}</span><br>${fva[i] >= 0 ? "Improved" : "Worsened"} accuracy by <b style="color:${fva[i] >= 0 ? "#1b64be" : "#c43535"}">${pp(fva[i])}</b><br>${pctS(m.acc[i - 1])} → ${pctS(m.acc[i])}<br>Forecast index ${m.idx[i - 1].toFixed(0)} → ${m.idx[i].toFixed(0)}<br><span style="color:#605e5c">Better in ${pctS(m.up[i] / m.n, 0)} of forecasts, worse in ${pctS(m.dn[i] / m.n, 0)}</span><br><i style="color:#8a8886">Click to focus on this step</i>`; } },
+        return `<b>${STEPS[i].name}</b> <span style="color:#4a5250">· ${STEPS[i].who}</span><br>${fva[i] >= 0 ? "Improved" : "Worsened"} accuracy by <b style="color:${fva[i] >= 0 ? "#2e7d5b" : "#c0604f"}">${pp(fva[i])}</b><br>${pctS(m.acc[i - 1])} → ${pctS(m.acc[i])}<br>Forecast index ${m.idx[i - 1].toFixed(0)} → ${m.idx[i].toFixed(0)}<br><span style="color:#4a5250">Better in ${pctS(m.up[i] / m.n, 0)} of forecasts, worse in ${pctS(m.dn[i] / m.n, 0)}</span><br><i style="color:#7c8482">Click to focus on this step</i>`; } },
     xAxis: { type: "category", data: [...Array(NS + 1).keys()].map(label), ...axis, axisLabel: { ...axis.axisLabel, interval: 0 }, splitLine: { show: false } },
     yAxis: { type: "value", min: yMin, max: yMax, ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (v * 100).toFixed(0) + "%" } },
     series: [
       { type: "bar", stack: "w", data: inv, itemStyle: { color: "transparent" }, emphasis: { disabled: true }, barWidth: "56%" },
-      { type: "bar", stack: "w", data: upB.map((v, i) => (v === "-" ? v : { value: v, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#1b64be", borderRadius: 2 }, label: { ...stepLbl, position: "top", color: "#1b64be", fontWeight: 600 } },
-      { type: "bar", stack: "w", data: dnB.map((v, i) => (v === "-" ? v : { value: v, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#c43535", borderRadius: 2 }, label: { ...stepLbl, position: "bottom", color: "#c43535", fontWeight: 600 } },
-      { type: "bar", stack: "w", data: ends, label: { show: true, position: "top", fontSize: 12, fontWeight: 600, color: "#191919", formatter: p => pctS(p.value) } },
+      { type: "bar", stack: "w", data: upB.map((v, i) => (v === "-" ? v : { value: v, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#2e7d5b", borderRadius: 2 }, label: { ...stepLbl, position: "top", color: "#2e7d5b", fontWeight: 600 } },
+      { type: "bar", stack: "w", data: dnB.map((v, i) => (v === "-" ? v : { value: v, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#c0604f", borderRadius: 2 }, label: { ...stepLbl, position: "bottom", color: "#c0604f", fontWeight: 600 } },
+      { type: "bar", stack: "w", data: ends, label: { show: true, position: "top", fontSize: 12, fontWeight: 600, color: "#0b0b0b", formatter: p => pctS(p.value) } },
     ],
   }, true);
 
@@ -333,7 +334,6 @@ function renderLeader() {
 
   // ---- step x time
   renderStepTime(tb);
-  renderHitChart(m);
   // ---- trend
   renderTrend(tb);
   // ---- heatmap
@@ -354,14 +354,14 @@ function renderHitChart(m) {
     legend: { ...legend, icon: "roundRect", itemHeight: 10, data: ["Worse", "Better"] },
     tooltip: { ...tip, trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(0,0,0,.03)" } },
       formatter: ps => { const i = idx[ps[0].dataIndex];
-        return `<b>${STEPS[i].name}</b><br><span style="color:#1b64be">Better: ${pctS(m.up[i] / m.n, 0)} of forecasts, −${fmtKg(m.gain[i])} error</span><br><span style="color:#c43535">Worse: ${pctS(m.dn[i] / m.n, 0)} of forecasts, +${fmtKg(m.loss[i])} error</span><br>Unchanged: ${pctS(1 - (m.up[i] + m.dn[i]) / m.n, 0)}<br>Net FVA <b>${pp(m.acc[i] - m.acc[i - 1])}</b>`; } },
+        return `<b>${STEPS[i].name}</b><br><span style="color:#2e7d5b">Better: ${pctS(m.up[i] / m.n, 0)} of forecasts, −${fmtKg(m.gain[i])} error</span><br><span style="color:#c0604f">Worse: ${pctS(m.dn[i] / m.n, 0)} of forecasts, +${fmtKg(m.loss[i])} error</span><br>Unchanged: ${pctS(1 - (m.up[i] + m.dn[i]) / m.n, 0)}<br>Net FVA <b>${pp(m.acc[i] - m.acc[i - 1])}</b>`; } },
     xAxis: { type: "value", ...axis, axisLabel: { ...axis.axisLabel, formatter: v => Math.abs(v * 100).toFixed(0) + "%" } },
     yAxis: { type: "category", data: names, ...axis, axisLine: { show: false } },
     series: [
-      { name: "Worse", type: "bar", stack: "h", barWidth: "55%", data: idx.map(i => ({ value: -m.dn[i] / m.n, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#c43535", borderRadius: [2, 0, 0, 2] },
-        label: { show: true, position: "left", color: "#c43535", fontSize: 11, formatter: p => (p.value ? pctS(-p.value, 0) : "") } },
-      { name: "Better", type: "bar", stack: "h", data: idx.map(i => ({ value: m.up[i] / m.n, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#1b64be", borderRadius: [0, 2, 2, 0] },
-        label: { show: true, position: "right", color: "#1b64be", fontSize: 11, formatter: p => (p.value ? pctS(p.value, 0) : "") } },
+      { name: "Worse", type: "bar", stack: "h", barWidth: "55%", data: idx.map(i => ({ value: -m.dn[i] / m.n, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#c0604f", borderRadius: [2, 0, 0, 2] },
+        label: { show: true, position: "left", color: "#c0604f", fontSize: 11, formatter: p => (p.value ? pctS(-p.value, 0) : "") } },
+      { name: "Better", type: "bar", stack: "h", data: idx.map(i => ({ value: m.up[i] / m.n, itemStyle: { opacity: dimOf(i) } })), cursor: "pointer", itemStyle: { color: "#2e7d5b", borderRadius: [0, 2, 2, 0] },
+        label: { show: true, position: "right", color: "#2e7d5b", fontSize: 11, formatter: p => (p.value ? pctS(p.value, 0) : "") } },
     ],
   }, true);
   bindClick("chHit", p => toggleStep(idx[p.dataIndex]));
@@ -414,15 +414,15 @@ function renderTrend(tb) {
       lineStyle: { width: S.focus.step === i ? 3.5 : i === 0 || i === NS - 1 ? 2.5 : 1.5, color: s.color, opacity: S.focus.step && S.focus.step !== i ? 0.25 : 1 },
       itemStyle: { color: s.color, opacity: S.focus.step && S.focus.step !== i ? 0.25 : 1 },
       emphasis: { focus: "series" },
-      ...(i === NS - 1 ? { markLine: { silent: true, symbol: "none", lineStyle: { color: "#8a8886", type: "solid", width: 1 },
-        label: { color: "#605e5c", fontSize: 11, formatter: "{b}" },
+      ...(i === NS - 1 ? { markLine: { silent: true, symbol: "none", lineStyle: { color: "#7c8482", type: "solid", width: 1 },
+        label: { color: "#4a5250", fontSize: 11, formatter: "{b}" },
         data: [
           ...(met !== "acc" ? [{ name: met === "idx" ? "No bias (100)" : met === "fva" ? "No value added" : "No bias", yAxis: met === "idx" ? 100 : 0, label: { position: "insideEndTop" } }] : []),
           ...(progIdx > 0 ? [{ name: "Sales bias programme", xAxis: tb.labels[progIdx], label: { position: "insideEndTop" } }] : []),
         ] },
-        ...(S.focus.period && tb.keys.includes(S.focus.period) ? { markArea: { silent: true, itemStyle: { color: "rgba(242,166,0,.14)" },
+        ...(S.focus.period && tb.keys.includes(S.focus.period) ? { markArea: { silent: true, itemStyle: { color: "rgba(191,230,196,.45)" },
           data: [[{ xAxis: tb.labels[tb.keys.indexOf(S.focus.period)] }, { xAxis: tb.labels[tb.keys.indexOf(S.focus.period)] }]] } } : {}) } : {}),
-    })).map((s, i) => (i === NS - 1 || i === 0 ? { ...s, data: s.data.map((v, j) => (j === s.data.length - 1 && !isMobile() ? { value: v, label: { show: true, position: "right", formatter: p => `${STEPS[i].short} ${fmt(p.value)}`, color: "#191919", fontSize: 11 } } : v)) } : s)),
+    })).map((s, i) => (i === NS - 1 || i === 0 ? { ...s, data: s.data.map((v, j) => (j === s.data.length - 1 && !isMobile() ? { value: v, label: { show: true, position: "right", formatter: p => `${STEPS[i].short} ${fmt(p.value)}`, color: "#0b0b0b", fontSize: 11 } } : v)) } : s)),
   }, true);
   const c = chart("chTrend");
   if (!c.__wired) {
@@ -440,8 +440,8 @@ function renderTrend(tb) {
 function divColor(v, scale = 0.05) {
   const t = Math.max(-1, Math.min(1, v / scale));
   const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
-  const c = t >= 0 ? mix([239, 239, 239], [27, 100, 190], t) : mix([239, 239, 239], [196, 53, 53], -t);
-  return { bg: `rgb(${c})`, fg: Math.abs(t) > 0.55 ? "#fff" : "#191919" };
+  const N = [246, 247, 246], c = t >= 0 ? (t < 0.5 ? mix(N, [191, 230, 196], t * 2) : mix([191, 230, 196], [23, 54, 48], (t - 0.5) * 2)) : (t > -0.5 ? mix(N, [246, 214, 207], -t * 2) : mix([246, 214, 207], [212, 121, 105], (-t - 0.5) * 2));
+  return { bg: `rgb(${c})`, fg: t > 0.5 ? "#fff" : "#0b0b0b" };
 }
 function renderHeatmap(rows) {
   const dim = S.hmDim;
@@ -481,11 +481,11 @@ function renderDeep() {
     yAxis: { type: "value", scale: true, ...axis, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: v => (v * 100).toFixed(0) + "%" } },
     series: STEPS.map((s, i) => ({ name: s.name, type: "line", data: lv.map(x => x.m.acc[i]), symbol: "circle", symbolSize: 6,
       lineStyle: { width: i === 0 || i === NS - 1 ? 2.5 : 1.5, color: s.color }, itemStyle: { color: s.color },
-      ...(i === NS - 1 && curIdx >= 0 ? { markLine: { silent: true, symbol: "none", lineStyle: { color: "#191919", width: 1 }, label: { formatter: "Selected level", color: "#191919", fontSize: 11, position: "insideEndTop" }, data: [{ xAxis: curIdx }] } } : {}) })),
+      ...(i === NS - 1 && curIdx >= 0 ? { markLine: { silent: true, symbol: "none", lineStyle: { color: "#0b0b0b", width: 1 }, label: { formatter: "Selected level", color: "#0b0b0b", fontSize: 11, position: "insideEndTop" }, data: [{ xAxis: curIdx }] } } : {}) })),
   }, true);
   // lags
   const lagM = [1, 2, 3].map(l => measure(F(scoped({ lag: l }), "deep"), grainKey(S.grain)));
-  const lagColors = ["#1757ac", "#519ced", "#b6d5f8"];
+  const lagColors = ["#173630", "#5f9a83", "#bfe6c4"];
   chart("chLags").setOption({
     animationDuration: 300,
     grid: { left: 8, right: 8, top: 34, bottom: 4, containLabel: true },
@@ -598,7 +598,12 @@ function wire() {
   $$("#metricSeg button").forEach(b => b.addEventListener("click", () => { S.metric = b.dataset.v; $$("#metricSeg button").forEach(x => x.classList.toggle("on", x === b)); renderLeader(); }));
   $("#fromM").addEventListener("change", e => { S.from = e.target.value; if (S.to < S.from) { S.to = S.from; $("#toM").value = S.to; } render(); });
   $("#toM").addEventListener("change", e => { S.to = e.target.value; if (S.from > S.to) { S.from = S.to; $("#fromM").value = S.from; } render(); });
-  $("#levelPreset").addEventListener("change", e => { if (e.target.value !== "custom") { S.grain = [...LEVELS[+e.target.value].dims]; syncGrainUI(); render(); } });
+  $("#levelPreset").addEventListener("change", e => {
+    S.customLevel = e.target.value === "custom";
+    if (!S.customLevel) { S.grain = [...LEVELS[+e.target.value].dims]; render(); }
+    syncGrainUI();
+  });
+  $("#filterBtn").addEventListener("click", e => { e.stopPropagation(); const o = !$("#slicers").classList.contains("open"); $("#slicers").classList.toggle("open", o); $("#filterBtn").classList.toggle("on", o); });
   $("#hmDim").addEventListener("change", e => { S.hmDim = e.target.value; renderHeatmap(F(scoped(), "heat")); });
   $("#vdStep").addEventListener("change", e => { S.vdStep = +e.target.value; renderValueDrivers(F(scoped(), "vd")); });
   $("#filterToggle").addEventListener("click", e => { e.stopPropagation(); $("#slicers").classList.add("open"); $("#sheetBackdrop").classList.add("open"); });

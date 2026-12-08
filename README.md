@@ -12,6 +12,13 @@ A second report, **Forecast Value Added** (`app/fva.html`), tracks how each step
 <img src="docs/mobile-writeback.png" width="260" alt="Mobile writeback">
 </p>
 
+## Look and feel
+
+Both reports use a Novonesis-style brand theme, kept in one layer at the end of `app/styles.css`. The products and data are fictional.
+- **Colours:** Moss, Algae and Fern greens, Juniper, Aster, Clay and Wheat, with black type on white. Value added runs green, value destroyed runs clay.
+- **Type:** Rale Grotesk for headlines and Rale Grotesk Base for body text, used automatically when the fonts are installed on the device. Otherwise the reports fall back to Inter Tight and Inter.
+- **Layout:** pill-shaped controls and a minimal layout. On the FVA report, the filters fold away behind a Filters button and the page tabs sit at the top.
+
 ## What it shows
 
 | Page | What's on it |
